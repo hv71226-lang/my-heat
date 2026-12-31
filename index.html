@@ -1,0 +1,2542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>2026 Journey — Karthi &amp; Sravani</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --pill: rgba(56, 24, 38, 0.84);
+    --gold: #e2be79;
+    --gold-light: #fae4b5;
+    --rose: #f286aa;
+    --cream: #fff7f2;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #2b1620;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    user-select: none;
+    touch-action: none;
+  }
+  #webgl {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+  }
+  #webgl:active { cursor: grabbing; }
+
+  /* Floating 3D Name Tags */
+  .nametag {
+    position: fixed;
+    z-index: 10;
+    transform: translate(-50%, -100%);
+    background: rgba(24, 20, 26, 0.84);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    pointer-events: none;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.28);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .nametag.show { opacity: 1; }
+
+  /* Sravani -> Karthik Phone Notification */
+  .notif-wrap {
+    position: fixed;
+    top: max(18px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%) translateY(-160%);
+    z-index: 60;
+    width: min(92vw, 386px);
+    opacity: 0;
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease;
+  }
+  .notif-wrap.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+  .phone-notif {
+    background: rgba(26, 20, 32, 0.88);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(240, 212, 152, 0.48);
+    border-radius: 22px;
+    padding: 15px 16px 14px;
+    color: #fff8ee;
+    box-shadow: 0 22px 60px rgba(0,0,0,0.52);
+  }
+  .notif-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .notif-sender {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffe8bd;
+  }
+  .notif-ava {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f59cba, #b54270);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    color: #fff;
+  }
+  .notif-time { font-size: 11px; color: rgba(255,245,228,0.55); }
+  .notif-msg {
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: 14.5px;
+    line-height: 1.48;
+    color: rgba(255,248,236,0.95);
+    margin-bottom: 12px;
+  }
+  .notif-btn {
+    width: 100%;
+    border: 1px solid #f5dfaf;
+    background: linear-gradient(135deg, #d7b472 0%, #aa8040 100%);
+    color: #1b150f;
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 11px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 8px 22px rgba(212,176,107,0.4);
+  }
+
+  /* Cinematic Center Banner */
+  .cinema-banner {
+    position: fixed;
+    top: 16%;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    z-index: 50;
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.7s ease, transform 0.7s ease;
+    padding: 11px 24px;
+    border-radius: 999px;
+    background: rgba(24, 19, 30, 0.74);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(240, 212, 152, 0.45);
+    max-width: 90vw;
+  }
+  .cinema-banner.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .cinema-banner span {
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-size: clamp(16px, 4vw, 25px);
+    color: #fff6e5;
+  }
+
+  /* HUD Visibility */
+  .hud {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .hud.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Hide manual navigation controls, redundant nearPill & floating name tags — pure cinema! */
+  #joystick, #walkPill, #rightDock, #tourBar, #dancePop, #nearPill, #tagSravani, #tagKarthik { display: none !important; }
+  .music-mini {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    right: 60px;
+    z-index: 30;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(250, 228, 181, 0.38);
+    background: var(--pill);
+    backdrop-filter: blur(10px);
+    color: #fff6ed;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.2s ease;
+  }
+  .music-mini.show { opacity: 1; pointer-events: auto; }
+  .music-mini.active { background: linear-gradient(135deg, #d9829d, #9e3d5e); color: #fff; }
+  /* Top-left Counter Pill */
+  .top-left-pill {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    left: 12px;
+    z-index: 26;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--pill);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    padding: 5px 13px 5px 5px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+  }
+  .lvl-dot {
+    min-width: 34px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--gold);
+    color: #1f1912;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Top-right Fullscreen */
+  .fs-btn {
+    position: fixed;
+    top: max(14px, env(safe-area-inset-top));
+    right: 12px;
+    z-index: 26;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: none;
+    background: var(--pill);
+    backdrop-filter: blur(10px);
+    color: #fff;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* Nearby / Unveiled Chapter Pill */
+  .near-pill {
+    position: fixed;
+    top: max(58px, calc(env(safe-area-inset-top) + 46px));
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    z-index: 25;
+    background: rgba(28, 22, 32, 0.86);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(212, 176, 107, 0.45);
+    color: #fff6e6;
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    white-space: nowrap;
+    max-width: 92vw;
+  }
+  .near-pill.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .near-pill strong { font-family: Georgia, serif; color: #f6dfb0; }
+
+  /* Right Vertical Dock */
+  .right-dock {
+    position: fixed;
+    right: 12px;
+    bottom: 84px;
+    z-index: 28;
+    background: var(--pill);
+    backdrop-filter: blur(12px);
+    border-radius: 16px;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.24);
+  }
+  .dock-btn {
+    width: 52px;
+    padding: 7px 2px;
+    border: none;
+    border-radius: 11px;
+    background: transparent;
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .dock-btn .ic { font-size: 15px; line-height: 1; }
+  .dock-btn:hover, .dock-btn.active { background: rgba(212,176,107,0.92); color: #1b1610; }
+
+  /* Dance Menu */
+  .popover {
+    position: fixed;
+    right: 74px;
+    bottom: 108px;
+    z-index: 32;
+    width: 170px;
+    background: rgba(30, 25, 32, 0.94);
+    backdrop-filter: blur(14px);
+    border-radius: 14px;
+    padding: 10px;
+    color: #fff;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.34);
+    display: none;
+  }
+  .popover.open { display: block; }
+  .popover h4 { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #ebd09b; margin-bottom: 6px; }
+  .pop-item {
+    width: 100%;
+    text-align: left;
+    border: none;
+    border-radius: 9px;
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    padding: 8px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-bottom: 4px;
+  }
+  .pop-item:hover { background: rgba(212,176,107,0.42); }
+
+  /* Bottom-Left Joystick */
+  .joystick {
+    position: fixed;
+    left: 14px;
+    bottom: max(74px, calc(env(safe-area-inset-bottom) + 64px));
+    z-index: 28;
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    background: rgba(48, 42, 46, 0.44);
+    backdrop-filter: blur(8px);
+    border: 2px solid rgba(255,255,255,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+  }
+  .joy-knob {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+    pointer-events: none;
+  }
+
+  /* Bottom-Middle Walk Pill */
+  .walk-pill {
+    position: fixed;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 28;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 8px;
+    border-radius: 999px;
+    background: var(--pill);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.24);
+  }
+  .w-btn {
+    border: none;
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+  }
+  .w-btn:hover, .w-btn.active { background: var(--gold); color: #1b1610; }
+
+  /* Tour Playback Bar */
+  .tour-bar {
+    position: fixed;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    display: none;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgba(30, 26, 30, 0.92);
+  }
+  .tour-bar.show { display: flex; }
+
+  /* Contextual Book Prompt (ONLY shown AFTER finale unlocks!) */
+  .book-prompt {
+    position: fixed;
+    bottom: max(70px, calc(env(safe-area-inset-bottom) + 60px));
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    z-index: 32;
+    border: 1px solid #f5dfaf;
+    background: linear-gradient(135deg, rgba(48,26,46,0.94), rgba(28,20,38,0.94));
+    color: #fff6e6;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 9px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.45), 0 0 18px rgba(212,176,107,0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+    white-space: nowrap;
+  }
+  .book-prompt.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Modals (Photo Zoom & 3D Folding New Year Greeting Card) */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    background: rgba(14, 12, 18, 0.85);
+    backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+
+  .photo-modal-inner {
+    position: relative;
+    max-width: min(92vw, 680px);
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .modal-frame-wrap {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+  .modal-img-card {
+    background: #fff;
+    padding: 10px;
+    border: 8px solid #151518;
+    border-radius: 3px;
+    box-shadow: 0 26px 70px rgba(0,0,0,0.65);
+  }
+  .modal-img-card img {
+    max-width: min(82vw, 760px);
+    max-height: 68vh;
+    object-fit: contain;
+    display: block;
+    image-rendering: -webkit-optimize-contrast;
+  }
+  .nav-arrow {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(255,255,255,0.12);
+    color: #fff;
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .museum-placard {
+    background: #faf6ee;
+    color: #1f2228;
+    border: 1px solid #d5cab6;
+    border-radius: 4px;
+    padding: 8px 20px;
+    text-align: center;
+    min-width: 210px;
+  }
+  .pl-eyebrow { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #8b734a; }
+  .pl-title { font-family: Georgia, serif; font-size: 15px; font-weight: 600; }
+  .pl-meta { font-size: 11px; color: #6e675c; margin-top: 2px; }
+  .close-modal {
+    position: absolute;
+    top: -12px; right: 0;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 6px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  /* 3D Folding New Year Greeting Card */
+  .card-stage {
+    position: relative;
+    width: min(92vw, 410px);
+    height: min(74vh, 510px);
+    perspective: 1400px;
+  }
+  .greeting-card {
+    position: relative;
+    width: 100%; height: 100%;
+    transform-style: preserve-3d;
+  }
+  .card-face {
+    position: absolute; inset: 0;
+    border-radius: 16px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 0 28px 80px rgba(0,0,0,0.58);
+  }
+  .card-inside {
+    background:
+      radial-gradient(circle at 50% 10%, rgba(232,200,130,0.18), transparent 55%),
+      linear-gradient(180deg, #fffcf5 0%, #f7efe0 100%);
+    border: 2.5px solid #c9a66b;
+    padding: 30px 24px 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    color: #2b241d;
+    font-family: Georgia, serif;
+  }
+  .card-year-badge {
+    display: inline-block;
+    font-family: -apple-system, sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: #9c7940;
+    border: 1px solid rgba(201,166,107,0.55);
+    padding: 4px 14px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+  .card-inside h3 { font-size: clamp(19px, 4.5vw, 24px); color: #243147; margin-bottom: 12px; }
+  .card-msg { font-size: clamp(14px, 3.2vw, 16px); line-height: 1.75; color: #362d24; font-style: italic; }
+  .card-highlight { display: block; margin-top: 14px; font-style: normal; font-weight: 700; font-size: clamp(16.5px, 3.8vw, 20px); color: #b0284c; }
+  .card-sign { margin-top: 10px; font-size: 13.5px; color: #7c6642; font-style: italic; }
+  .card-cover {
+    transform-origin: left center;
+    transition: transform 1.15s cubic-bezier(0.55, 0.04, 0.22, 1);
+    background: linear-gradient(155deg, #2d1b2e 0%, #1c1626 52%, #141826 100%);
+    border: 2.5px solid #d9b976;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 28px 24px;
+    color: #fff6e6;
+    z-index: 2;
+    cursor: pointer;
+  }
+  .greeting-card.opened .card-cover { transform: rotateY(-165deg); pointer-events: none; }
+  .cover-title { font-family: Georgia, serif; font-size: clamp(26px, 6vw, 34px); color: #fff7e6; margin: 10px 0 6px; }
+  .cover-for { font-family: Georgia, serif; font-style: italic; font-size: 15.5px; color: #f3c8d4; margin-bottom: 22px; }
+  .btn-gold {
+    border: 1px solid #f4ddad;
+    background: linear-gradient(135deg, #d7b472 0%, #aa8040 100%);
+    color: #1c1610;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 10px 22px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <canvas id="webgl"></canvas>
+
+  <div class="nametag" id="tagSravani">Sravani</div>
+  <div class="nametag" id="tagKarthik">Karthi</div>
+
+  <!-- Sravani -> Karthi Notification -->
+  <div class="notif-wrap" id="notifWrap">
+    <div class="phone-notif">
+      <div class="notif-top">
+        <div class="notif-sender"><span class="notif-ava">&#x1F48C;</span><span>Sravani</span></div>
+        <span class="notif-time">now</span>
+      </div>
+      <div class="notif-msg">&ldquo;Take my hand, Karthi&hellip;<br />Let&rsquo;s open the doors and walk into our journey together.&rdquo;</div>
+      <button class="notif-btn" id="acceptHandBtn">Accept &amp; Hold Hand &#x2665;</button>
+    </div>
+  </div>
+
+  <!-- Cinematic Banner -->
+  <div class="cinema-banner" id="cinemaBanner">
+    <span id="cinemaText">Let&rsquo;s walk into our journey &#x2728;</span>
+  </div>
+
+  <!-- Background Music Hook (drop your own kannuladha.mp3 inside museum-photos/ to auto-play!) -->
+  <audio id="bgAudio" src="./museum-photos/kannuladha.mp3" loop preload="auto"></audio>
+
+  <!-- Top HUD -->
+  <div class="top-left-pill hud" id="topPill">
+    <span class="lvl-dot" id="progressCount">0/13</span>
+    <span>2026 Journey</span>
+  </div>
+  <button class="music-mini hud" id="musicMini" title="Music On/Off">&#x266B;</button>
+  <button class="fs-btn hud" id="fsBtn" title="Fullscreen">&#x26F6;</button>
+
+  <div class="near-pill" id="nearPill">
+    <span id="nearIcon">&#x2728;</span>
+    <strong id="nearTitle">Chapter</strong>
+    <span id="nearSub"></span>
+  </div>
+
+  <!-- Virtual Joystick -->
+  <div class="joystick hud" id="joystick">
+    <div class="joy-knob" id="joyKnob"></div>
+  </div>
+
+  <!-- Bottom-Middle Walk Pill -->
+  <div class="walk-pill hud" id="walkPill">
+    <button class="w-btn" id="btnLeft">&#x25C0;</button>
+    <button class="w-btn" id="btnBack">&#x25BC; Back</button>
+    <button class="w-btn" id="btnFwd">&#x25B2; Forward</button>
+    <button class="w-btn" id="btnRight">&#x25B6;</button>
+  </div>
+
+  <!-- Auto-Tour Speed Bar -->
+  <div class="tour-bar" id="tourBar">
+    <button class="w-btn" id="tourPause">Pause</button>
+    <button class="w-btn active" data-spd="1">1x</button>
+    <button class="w-btn" data-spd="2">2x</button>
+    <button class="w-btn" id="tourStop">Stop</button>
+  </div>
+
+  <!-- Contextual Book Prompt (ONLY appears after all chapters unlock!) -->
+  <button class="book-prompt" id="bookPrompt">&#x1F4D6; Open New Year Greeting Card &rarr;</button>
+
+  <!-- Clean Right Dock -->
+  <div class="right-dock hud" id="rightDock">
+    <button class="dock-btn" id="dockTour"><span class="ic">&#x25B6;</span><span>Tour</span></button>
+    <button class="dock-btn" id="dockDance"><span class="ic">&#x266B;</span><span>Dance</span></button>
+    <button class="dock-btn" id="dockMusic"><span class="ic">&#x266A;</span><span>Music</span></button>
+    <button class="dock-btn" id="dockView"><span class="ic">&#x25C9;</span><span>My view</span></button>
+  </div>
+
+  <!-- Dance Menu -->
+  <div class="popover" id="dancePop">
+    <h4>Dance</h4>
+    <button class="pop-item" data-dance="sway">Slow sway</button>
+    <button class="pop-item" data-dance="twirl">Princess twirl</button>
+    <button class="pop-item" data-dance="bhangra">Happy bounce</button>
+    <button class="pop-item" data-dance="heart">Make a heart</button>
+    <button class="pop-item" data-dance="none">Walk normally</button>
+  </div>
+
+  <!-- Photo Zoom Modal -->
+  <div class="modal-bg" id="photoModal">
+    <div class="photo-modal-inner">
+      <button class="close-modal" id="closePhotoModal">Close &times;</button>
+      <div class="modal-frame-wrap">
+        <button class="nav-arrow" id="prevPhoto">&lsaquo;</button>
+        <div class="modal-img-card"><img id="modalImg" src="" alt="Memory" /></div>
+        <button class="nav-arrow" id="nextPhoto">&rsaquo;</button>
+      </div>
+      <div class="museum-placard">
+        <div class="pl-eyebrow">2026 JOURNEY &bull; KARTHI &amp; SRAVANI</div>
+        <div class="pl-title" id="modalTitle"></div>
+        <div class="pl-meta" id="modalMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3D Folding New Year Greeting Card -->
+  <div class="modal-bg" id="cardModal">
+    <div class="card-stage">
+      <div class="greeting-card" id="greetingCard">
+        <div class="card-face card-inside">
+          <div>
+            <div class="card-year-badge">2026 &rarr; 2027</div>
+            <h3>For My Karthi &hearts;</h3>
+            <p class="card-msg">
+              Holding your hand in 2026 was my favourite moment.<br />
+              Holding it in 2027 will be my favourite promise.<br /><br />
+              I don&rsquo;t need a new year to love more,<br />
+              I just need you beside me in every year.
+              <span class="card-highlight">Happy New Year Karthi &#x2764;&#xFE0F;</span>
+            </p>
+            <div class="card-sign">&mdash; Always yours, Sravani &hearts;</div>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button class="btn-gold" id="replayJourneyBtn">Replay Journey &#x21BB;</button>
+            <button class="btn-gold" id="closeCardBtn" style="background:rgba(56,24,38,0.08);color:#4a2334;border-color:rgba(110,38,64,0.28);">Close</button>
+          </div>
+        </div>
+        <div class="card-face card-cover" id="cardCover">
+          <div style="font-size:44px;margin-bottom:8px;">&#x1F48C;</div>
+          <div style="font-size:10px;letter-spacing:0.2em;text-transform:uppercase;color:#ebd09b;">Final Surprise</div>
+          <div class="cover-title">Happy New Year<br />2027</div>
+          <div class="cover-for">For Karthi, from Sravani &hearts;</div>
+          <button class="btn-gold" id="openCardBtn">Tap to Open Card &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="./museum-photos/three.min.js"></script>
+  <script src="./museum-photos/photos_data.js"></script>
+  <script>
+  (() => {
+    const PHOTOS = window.MUSEUM_PHOTOS || [];
+    const RADIUS = 15.6;
+    const WALL_H = 6.8;
+    const FOUNTAIN_R = 3.0;
+
+    // ================= LIGHTWEIGHT MOBILE-OPTIMIZED WEBGL =================
+    const canvas = document.getElementById('webgl');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = false;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#f7e8e3');
+    scene.fog = new THREE.Fog('#f6e7e2', 28, 74);
+
+    const camera = new THREE.PerspectiveCamera(
+      window.innerWidth < 680 ? 64 : 52,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+
+    // ================= PROCEDURAL TEXTURES =================
+    function makeMarbleTex() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const g = c.getContext('2d');
+      g.fillStyle = '#f8f5f0'; g.fillRect(0, 0, 512, 512);
+      g.strokeStyle = 'rgba(182, 174, 162, 0.28)';
+      for (let i = 0; i < 14; i++) {
+        g.lineWidth = 1 + Math.random() * 2;
+        g.beginPath();
+        let x = Math.random() * 512, y = Math.random() * 512;
+        g.moveTo(x, y);
+        for (let s = 0; s < 4; s++) { x += (Math.random() - 0.5) * 140; y += (Math.random() - 0.5) * 140; g.lineTo(x, y); }
+        g.stroke();
+      }
+      g.strokeStyle = 'rgba(168, 160, 148, 0.28)'; g.lineWidth = 3;
+      g.strokeRect(0, 0, 256, 256); g.strokeRect(256, 0, 256, 256);
+      g.strokeRect(0, 256, 256, 256); g.strokeRect(256, 256, 256, 256);
+      const t = new THREE.CanvasTexture(c);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(8, 8);
+      return t;
+    }
+
+    function makePlaqueTex(title, date) {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 120;
+      const g = c.getContext('2d');
+      g.fillStyle = '#faf7f1'; g.fillRect(0, 0, 512, 120);
+      g.strokeStyle = '#d3cbbd'; g.lineWidth = 6; g.strokeRect(3, 3, 506, 114);
+      g.fillStyle = '#1f2530'; g.textAlign = 'center';
+      g.font = 'italic 600 32px Georgia, serif'; g.fillText(title, 256, 54);
+      g.fillStyle = '#857762'; g.font = '500 21px -apple-system, sans-serif'; g.fillText(date, 256, 92);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeChibiFaceTex({ skinHex, isPrincess }) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = skinHex; g.fillRect(0, 0, 256, 256);
+      // Rosy soft anime blush cheeks (inspired by uploaded illustration!)
+      g.fillStyle = 'rgba(242, 140, 150, 0.42)';
+      g.beginPath(); g.ellipse(76, 152, 24, 13, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(180, 152, 24, 13, 0, 0, Math.PI * 2); g.fill();
+      // Cute dark eyebrows
+      g.strokeStyle = '#2d211d'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(82, 102); g.quadraticCurveTo(96, 94, 110, 101); g.stroke();
+      g.beginPath(); g.moveTo(146, 101); g.quadraticCurveTo(160, 94, 174, 102); g.stroke();
+      // Cute sparkling anime eyes
+      g.fillStyle = '#1e1616';
+      g.beginPath(); g.arc(98, 126, isPrincess ? 11.5 : 10.5, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(158, 126, isPrincess ? 11.5 : 10.5, 0, Math.PI * 2); g.fill();
+      // Big bright catchlights
+      g.fillStyle = '#fff';
+      g.beginPath(); g.arc(94, 122, 4.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(154, 122, 4.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(101, 130, 2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(161, 130, 2, 0, Math.PI * 2); g.fill();
+      // Soft tiny bindi for princess Sravani
+      if (isPrincess) {
+        g.fillStyle = '#b9365f';
+        g.beginPath(); g.arc(128, 98, 4.5, 0, Math.PI * 2); g.fill();
+      }
+      // Happy wide anime smile
+      g.strokeStyle = '#6c2d34'; g.lineWidth = 5;
+      g.beginPath(); g.arc(128, 152, 17, 0.14 * Math.PI, 0.86 * Math.PI); g.stroke();
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeSignTex(txt) {
+      const c = document.createElement('canvas'); c.width = 768; c.height = 140;
+      const g = c.getContext('2d');
+      g.fillStyle = '#191614'; g.fillRect(0, 0, 768, 140);
+      g.strokeStyle = '#e0be76'; g.lineWidth = 8; g.strokeRect(8, 8, 752, 124);
+      g.fillStyle = '#f8e3b2'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = '700 38px Georgia, serif'; g.fillText(txt, 384, 70);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // Soft pearl droplet texture for fountain
+    function makeDotTex(r, g, b) {
+      const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+      const ctx = c.getContext('2d');
+      const gr = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+      gr.addColorStop(0, `rgba(${r},${g},${b},1)`);
+      gr.addColorStop(0.5, `rgba(${r},${g},${b},0.72)`);
+      gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, 64, 64);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // ================= BRIGHT LUXURY LIGHTING + CINEMATIC FOCUS SPOTLIGHTS =================
+    const hemiLight = new THREE.HemisphereLight('#ffffff', '#e6dfd4', 1.2);
+    scene.add(hemiLight);
+    const sun = new THREE.DirectionalLight('#fff6e8', 0.62);
+    sun.position.set(8, 18, 12); scene.add(sun);
+    const fill = new THREE.DirectionalLight('#f4efff', 0.4);
+    fill.position.set(-10, 10, -10); scene.add(fill);
+
+    // Lightweight romantic spotlight glow (no heavy shadow maps — smooth on mobile!)
+    const coupleFocusBeamMat = new THREE.MeshBasicMaterial({
+      color: '#ffe8b8', transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const coupleFocusBeam = new THREE.Mesh(new THREE.ConeGeometry(2.3, 6.6, 24, 1, true), coupleFocusBeamMat);
+    coupleFocusBeam.position.set(0, 3.3, 0);
+    scene.add(coupleFocusBeam);
+
+    const photoFocusBeamMat = new THREE.MeshBasicMaterial({
+      color: '#ffd99c', transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const photoFocusBeam = new THREE.Mesh(new THREE.ConeGeometry(2.6, 6.0, 24, 1, true), photoFocusBeamMat);
+    photoFocusBeam.position.set(0, 3.2, 0);
+    scene.add(photoFocusBeam);
+
+    const coupleHaloMat = new THREE.MeshBasicMaterial({
+      color: '#ffe6ab', transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+    });
+    const coupleHalo = new THREE.Mesh(new THREE.CircleGeometry(2.1, 32), coupleHaloMat);
+    coupleHalo.rotation.x = -Math.PI / 2;
+    coupleHalo.position.set(0, 0.03, 0);
+    scene.add(coupleHalo);
+
+    const focusPointLight = new THREE.PointLight('#ffefc8', 0, 12);
+    scene.add(focusPointLight);
+    let focusIntensity = 0;
+
+    // ================= MATERIALS =================
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#d4b06b', metalness: 0.72, roughness: 0.25 });
+    const ivoryMat = new THREE.MeshStandardMaterial({ color: '#fdf5ef', roughness: 0.8 });
+    const navyMat = new THREE.MeshStandardMaterial({ color: '#b55674', roughness: 0.72 }); // warm dusty velvet rose accent bays!
+    const blackFrameMat = new THREE.MeshStandardMaterial({ color: '#3b242c', roughness: 0.42 }); // deep espresso-rose frames
+    const whiteMat = new THREE.MeshStandardMaterial({ color: '#fffaf6', roughness: 0.88 });
+    const marbleMat = new THREE.MeshStandardMaterial({ map: makeMarbleTex(), color: '#fff2ec', roughness: 0.2, metalness: 0.06 });
+
+    // ================= 360° ROTUNDA MUSEUM =================
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(RADIUS + 0.4, 56), marbleMat);
+    floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+    [FOUNTAIN_R + 0.5, 9.2, RADIUS - 1.1].forEach(r => {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.06, r + 0.06, 64), goldMat);
+      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; scene.add(ring);
+    });
+
+    const rotWall = new THREE.Mesh(
+      new THREE.CylinderGeometry(RADIUS, RADIUS, WALL_H, 56, 1, true),
+      new THREE.MeshStandardMaterial({ color: '#fcf1eb', side: THREE.BackSide, roughness: 0.84 })
+    );
+    rotWall.position.y = WALL_H / 2; scene.add(rotWall);
+
+    // Solid exterior palace facade (with clean doorway gap) so frames never peek through from outside!
+    const extFacade = new THREE.Mesh(
+      new THREE.CylinderGeometry(RADIUS + 0.08, RADIUS + 0.08, WALL_H, 56, 1, true, 0.28, Math.PI * 2 - 0.56),
+      new THREE.MeshStandardMaterial({ color: '#f7eae3', side: THREE.FrontSide, roughness: 0.82 })
+    );
+    extFacade.position.y = WALL_H / 2; scene.add(extFacade);
+
+    [0.14, WALL_H - 0.1].forEach((my, i) => {
+      const m = new THREE.Mesh(
+        new THREE.TorusGeometry(RADIUS - 0.08, i === 0 ? 0.14 : 0.11, 8, 64),
+        i === 0 ? new THREE.MeshStandardMaterial({ color: '#dfc5bd' }) : goldMat
+      );
+      m.rotation.x = Math.PI / 2; m.position.y = my; scene.add(m);
+    });
+
+    const dome = new THREE.Mesh(
+      new THREE.SphereGeometry(RADIUS + 0.15, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2),
+      new THREE.MeshStandardMaterial({ color: '#faeae5', side: THREE.BackSide, roughness: 0.88 })
+    );
+    dome.position.y = WALL_H - 0.1; dome.scale.set(1, 0.36, 1); scene.add(dome);
+
+    // ================= GRAND ENTRANCE DOUBLE DOORS (SWING OPEN ON ACCEPT!) =================
+    const doorZ = RADIUS - 0.5;
+    const doorFrame = new THREE.Group();
+    doorFrame.position.set(0, 0, doorZ);
+    scene.add(doorFrame);
+
+    // Single-sided exterior sign so NO blank rectangle shows from inside the gallery!
+    const doorSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.8, 1.05),
+      new THREE.MeshBasicMaterial({ map: makeSignTex('2026 Journey'), side: THREE.FrontSide })
+    );
+    doorSign.position.set(0, 4.95, 0.14);
+    doorFrame.add(doorSign);
+
+    const leftDoorPivot = new THREE.Group(); leftDoorPivot.position.set(-2.1, 0, 0);
+    const rightDoorPivot = new THREE.Group(); rightDoorPivot.position.set(2.1, 0, 0);
+    const doorMat = new THREE.MeshStandardMaterial({ color: '#6e2640', roughness: 0.48, metalness: 0.22 }); // rich velvet rose-wine!
+
+    function makeDoorLeaf(pivot, dir) {
+      const leaf = new THREE.Mesh(new THREE.BoxGeometry(2.08, 4.3, 0.16), doorMat);
+      leaf.position.set(dir * 1.04, 2.15, 0);
+      pivot.add(leaf);
+      const border = new THREE.Mesh(new THREE.BoxGeometry(1.75, 3.85, 0.2), goldMat);
+      border.position.set(dir * 1.04, 2.15, 0);
+      pivot.add(border);
+      const inner = new THREE.Mesh(new THREE.BoxGeometry(1.62, 3.7, 0.22), doorMat);
+      inner.position.set(dir * 1.04, 2.15, 0);
+      pivot.add(inner);
+      const handle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), goldMat);
+      handle.position.set(dir * 1.82, 2.0, -0.18);
+      pivot.add(handle);
+    }
+    makeDoorLeaf(leftDoorPivot, 1);
+    makeDoorLeaf(rightDoorPivot, -1);
+    doorFrame.add(leftDoorPivot, rightDoorPivot);
+
+    // Exterior Romantic Courtyard Backdrop behind doors
+    const extGround = new THREE.Mesh(new THREE.PlaneGeometry(24, 18), new THREE.MeshStandardMaterial({ color: '#f1dfd8' }));
+    extGround.rotation.x = -Math.PI / 2; extGround.position.set(0, -0.01, doorZ + 8);
+    scene.add(extGround);
+    const extCarpet = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.03, 14), new THREE.MeshStandardMaterial({ color: '#c4456c' }));
+    extCarpet.position.set(0, 0.01, doorZ + 5);
+    extCarpet.visible = false; // clean bare marble courtyard without mat!
+    scene.add(extCarpet);
+
+    // 4. Blooming Rose Urns Flanking the Grand Entrance Double Doors!
+    const roseRedMat = new THREE.MeshStandardMaterial({ color: '#c82f56', roughness: 0.55 });
+    const rosePinkMat = new THREE.MeshStandardMaterial({ color: '#f48ab0', roughness: 0.55 });
+    const leafMat = new THREE.MeshStandardMaterial({ color: '#4c7a52', roughness: 0.72 });
+    [-3.15, 3.15].forEach(ux => {
+      const urn = new THREE.Group();
+      urn.position.set(ux, 0, doorZ + 0.55);
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.65, 0.72), ivoryMat);
+      ped.position.y = 0.325; urn.add(ped);
+      const pedCap = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.08, 0.82), goldMat);
+      pedCap.position.y = 0.67; urn.add(pedCap);
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.42, 16), goldMat);
+      pot.position.y = 0.9; urn.add(pot);
+      // Leafy base mound + blooming velvet red & blush-pink roses
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), leafMat);
+      mound.scale.set(1.15, 0.65, 1.15); mound.position.y = 1.14; urn.add(mound);
+      [
+        [0, 1.32, 0, roseRedMat, 0.13],
+        [-0.18, 1.24, 0.14, rosePinkMat, 0.11],
+        [0.18, 1.25, 0.12, roseRedMat, 0.11],
+        [-0.14, 1.24, -0.16, roseRedMat, 0.105],
+        [0.16, 1.23, -0.15, rosePinkMat, 0.105],
+        [0, 1.26, 0.24, rosePinkMat, 0.1],
+        [0, 1.26, -0.24, roseRedMat, 0.1]
+      ].forEach(([rx, ry, rz, rmat, rr]) => {
+        const rose = new THREE.Mesh(new THREE.SphereGeometry(rr, 10, 8), rmat);
+        rose.position.set(rx, ry, rz); urn.add(rose);
+      });
+      scene.add(urn);
+    });
+
+    // 1. Draped Golden Fairy String Lights Around the Upper Circular Wall!
+    const fairyCount = 84;
+    const fairyGeo = new THREE.BufferGeometry();
+    const fairyPos = new Float32Array(fairyCount * 3);
+    for (let i = 0; i < fairyCount; i++) {
+      const fStart = 0.34;
+      const fEnd = Math.PI * 2 - 0.34;
+      const ang = fStart + (i / (fairyCount - 1)) * (fEnd - fStart);
+      const sag = Math.abs(Math.sin((i / 7) * Math.PI)) * 0.42;
+      fairyPos[i * 3] = Math.sin(ang) * (RADIUS - 0.32);
+      fairyPos[i * 3 + 1] = WALL_H - 0.32 - sag;
+      fairyPos[i * 3 + 2] = Math.cos(ang) * (RADIUS - 0.32);
+    }
+    fairyGeo.setAttribute('position', new THREE.BufferAttribute(fairyPos, 3));
+    const fairyMat = new THREE.PointsMaterial({
+      size: 0.3, map: makeDotTex(255, 226, 148), transparent: true, opacity: 0.92,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    scene.add(new THREE.Points(fairyGeo, fairyMat));
+
+    // 2. Slender Fluted Ivory & Gold Rotunda Pillars Between Photo Frames!
+    const pillarCount = 14;
+    for (let i = 0; i < pillarCount; i++) {
+      const ang = Math.PI * 0.08 + (i / (pillarCount - 1)) * (Math.PI * 1.84);
+      const px = Math.sin(ang) * (RADIUS - 0.48);
+      const pz = Math.cos(ang) * (RADIUS - 0.48);
+      const col = new THREE.Group();
+      col.position.set(px, 0, pz);
+      const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.33, 0.3, 14), goldMat);
+      pBase.position.y = 0.15; col.add(pBase);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.21, WALL_H - 0.65, 16), ivoryMat);
+      shaft.position.y = WALL_H / 2; col.add(shaft);
+      const pCap = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.34, 14), goldMat);
+      pCap.position.y = WALL_H - 0.2; col.add(pCap);
+      scene.add(col);
+    }
+
+    // ================= CENTERPIECE WATER FOUNTAIN =================
+    const fountain = new THREE.Group(); scene.add(fountain);
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(FOUNTAIN_R, FOUNTAIN_R + 0.18, 0.68, 32), ivoryMat);
+    basin.position.y = 0.34; fountain.add(basin);
+    const bRim = new THREE.Mesh(new THREE.TorusGeometry(FOUNTAIN_R, 0.08, 8, 40), goldMat);
+    bRim.rotation.x = Math.PI / 2; bRim.position.y = 0.7; fountain.add(bRim);
+
+    const water = new THREE.Mesh(
+      new THREE.CircleGeometry(FOUNTAIN_R - 0.1, 32),
+      new THREE.MeshStandardMaterial({ color: '#78cde8', roughness: 0.12, transparent: true, opacity: 0.85 })
+    );
+    water.rotation.x = -Math.PI / 2; water.position.y = 0.65; fountain.add(water);
+
+    // 3. Animated Concentric Water Ripples on the Fountain Pool!
+    const fountainRipples = [];
+    for (let i = 0; i < 3; i++) {
+      const rMat = new THREE.MeshBasicMaterial({
+        color: '#dffaff', transparent: true, opacity: 0.45,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const rMesh = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.52, 40), rMat);
+      rMesh.rotation.x = -Math.PI / 2;
+      rMesh.position.y = 0.665;
+      fountain.add(rMesh);
+      fountainRipples.push({ mesh: rMesh, mat: rMat, phase: i / 3 });
+    }
+
+    const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.54, 1.7, 20), ivoryMat);
+    c1.position.y = 1.2; fountain.add(c1);
+    const bowl1 = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 0.52, 0.34, 24), ivoryMat);
+    bowl1.position.y = 2.0; fountain.add(bowl1);
+    const bowl1Rim = new THREE.Mesh(new THREE.TorusGeometry(1.45, 0.05, 8, 32), goldMat);
+    bowl1Rim.rotation.x = Math.PI / 2; bowl1Rim.position.y = 2.18; fountain.add(bowl1Rim);
+    const c2 = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.1, 16), ivoryMat);
+    c2.position.y = 2.6; fountain.add(c2);
+    const bowl2 = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.28, 0.26, 20), ivoryMat);
+    bowl2.position.y = 3.12; fountain.add(bowl2);
+    const finial = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), goldMat);
+    finial.position.y = 3.5; fountain.add(finial);
+
+    const dropCount = 110;
+    const dropGeo = new THREE.BufferGeometry();
+    const dropPos = new Float32Array(dropCount * 3);
+    const dropMeta = [];
+    for (let i = 0; i < dropCount; i++) {
+      dropMeta.push({
+        ang: (i / dropCount) * Math.PI * 2,
+        tier: i < 60 ? 0 : 1,
+        phase: Math.random(),
+        spd: 0.44 + Math.random() * 0.2,
+        rad: i < 60 ? 0.8 + Math.random() * 0.45 : 1.55 + Math.random() * 0.65,
+      });
+    }
+    dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3));
+    const waterDrops = new THREE.Points(dropGeo, new THREE.PointsMaterial({
+      map: makeDotTex(220, 248, 255), size: 0.24, transparent: true, opacity: 0.9, depthWrite: false
+    }));
+    fountain.add(waterDrops);
+
+    // ================= STARK-STYLE HOLOGRAPHIC 3D LOVE PROJECTOR =================
+    const holoGroup = new THREE.Group();
+    holoGroup.position.set(0, 4.7, 0);
+    fountain.add(holoGroup);
+
+    // Helper for sculpted 3D heart geometry
+    function createBevelHeart(scale = 1) {
+      const s = new THREE.Shape();
+      s.moveTo(0, -0.32 * scale);
+      s.bezierCurveTo(-0.55 * scale, 0.06 * scale, -0.52 * scale, 0.52 * scale, 0, 0.24 * scale);
+      s.bezierCurveTo(0.52 * scale, 0.52 * scale, 0.55 * scale, 0.06 * scale, 0, -0.32 * scale);
+      const g = new THREE.ExtrudeGeometry(s, {
+        depth: 0.2 * scale, bevelEnabled: true,
+        bevelThickness: 0.05 * scale, bevelSize: 0.045 * scale, bevelSegments: 3
+      });
+      g.center();
+      return g;
+    }
+
+    // Arc-style holographic projector pad right on top of the fountain crown
+    const projBase = new THREE.Mesh(
+      new THREE.TorusGeometry(0.42, 0.032, 10, 32),
+      new THREE.MeshBasicMaterial({ color: '#8af5ff', transparent: true, opacity: 0.85 })
+    );
+    projBase.rotation.x = Math.PI / 2;
+    projBase.position.y = 3.56;
+    fountain.add(projBase);
+
+    // Upward soft hologram projection cone (Iron Man table projector vibe!)
+    const projBeam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.35, 0.38, 2.25, 28, 1, true),
+      new THREE.MeshBasicMaterial({
+        color: '#88eeff', transparent: true, opacity: 0.11,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      })
+    );
+    projBeam.position.y = 4.66;
+    fountain.add(projBeam);
+
+    // Centerpiece Zero-Gravity 3D Love Heart + Hologram Wireframe Shell
+    const mainHeartGeo = createBevelHeart(1.75);
+    const holoHeart = new THREE.Mesh(
+      mainHeartGeo,
+      new THREE.MeshStandardMaterial({
+        color: '#ff4f8b', emissive: '#a81c50', emissiveIntensity: 0.55,
+        roughness: 0.22, metalness: 0.3, transparent: true, opacity: 0.92
+      })
+    );
+    holoGroup.add(holoHeart);
+
+    const holoWire = new THREE.Mesh(
+      createBevelHeart(1.92),
+      new THREE.MeshBasicMaterial({
+        color: '#8ff6ff', wireframe: true, transparent: true, opacity: 0.34,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      })
+    );
+    holoHeart.add(holoWire);
+
+    // 3 Concentric Tony Stark Gyroscopic Hologram Rings
+    const holoRing1 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.42, 0.022, 8, 56),
+      new THREE.MeshBasicMaterial({ color: '#7ff4ff', transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending })
+    );
+    const holoRing2 = new THREE.Mesh(
+      new THREE.TorusGeometry(1.72, 0.018, 8, 60),
+      new THREE.MeshBasicMaterial({ color: '#ffd98a', transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending })
+    );
+    const holoRing3 = new THREE.Mesh(
+      new THREE.TorusGeometry(2.02, 0.014, 8, 64),
+      new THREE.MeshBasicMaterial({ color: '#ff8fb8', transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending })
+    );
+    holoGroup.add(holoRing1, holoRing2, holoRing3);
+
+    // 8 Zero-Gravity Orbiting 3D Mini-Hearts
+    const miniHeartGeo = createBevelHeart(0.42);
+    const orbitHearts = [];
+    for (let i = 0; i < 8; i++) {
+      const mh = new THREE.Mesh(
+        miniHeartGeo,
+        new THREE.MeshBasicMaterial({
+          color: i % 3 === 0 ? '#ff6d9c' : (i % 3 === 1 ? '#8ff6ff' : '#ffd98a'),
+          transparent: true, opacity: 0.88
+        })
+      );
+      holoGroup.add(mh);
+      orbitHearts.push({ mesh: mh, ang: (i / 8) * Math.PI * 2, rad: 1.35 + (i % 2) * 0.52, spd: 0.42 + (i % 3) * 0.14, yOff: (i % 2 === 0 ? 0.35 : -0.35) });
+    }
+
+    // ================= 13 CHAPTER FRAMES + GLOWING FLOOR STEP-BOXES =================
+    // Photos start gently veiled until couple walks onto the glowing Box on the floor!
+    const chapters = [];
+    const clickable = [];
+    const texLoader = new THREE.TextureLoader();
+    const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
+
+    // Distribute 13 chapters cleanly around the circular wall (leaving gap at angle 0 for the Entrance Doors!)
+    PHOTOS.forEach((photo, idx) => {
+      const spread = Math.PI * 1.72; // leave entrance doorway clear at angle = 0
+      const startAng = Math.PI * 0.14;
+      const angle = startAng + (idx / Math.max(1, PHOTOS.length - 1)) * spread;
+
+      const wx = Math.sin(angle) * (RADIUS - 0.15);
+      const wz = Math.cos(angle) * (RADIUS - 0.15);
+
+      const grp = new THREE.Group();
+      grp.position.set(wx, 2.9, wz);
+      grp.lookAt(0, 2.9, 0);
+
+      const aspect = photo.aspect || 0.75;
+      const imgH = aspect > 1.2 ? 2.2 : 2.85;
+      const imgW = Math.min(4.0, imgH * aspect);
+
+      if (idx % 2 === 1) {
+        // Inward-facing accent bay plane so NO dark slabs stick out behind the museum!
+        const bay = new THREE.Mesh(new THREE.PlaneGeometry(imgW + 1.5, WALL_H), navyMat);
+        bay.position.set(0, WALL_H / 2 - 2.9, 0.01);
+        grp.add(bay);
+      }
+
+      const matMesh = new THREE.Mesh(new THREE.BoxGeometry(imgW + 0.34, imgH + 0.34, 0.06), whiteMat);
+      matMesh.position.z = 0.06; grp.add(matMesh);
+
+      const frameMesh = new THREE.Mesh(new THREE.BoxGeometry(imgW + 0.6, imgH + 0.6, 0.12), blackFrameMat);
+      frameMesh.position.z = 0.02; grp.add(frameMesh);
+
+      const tex = texLoader.load(photo.dataUrl);
+      tex.anisotropy = maxAniso;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = true;
+      const picMat = new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff, toneMapped: false, transparent: true, opacity: 0.16 });
+      const pic = new THREE.Mesh(new THREE.PlaneGeometry(imgW, imgH), picMat);
+      pic.position.z = 0.11;
+      pic.userData = { type: 'photo', photoId: idx };
+      grp.add(pic);
+      clickable.push(pic);
+
+      // Soft frosted veil that smoothly fades away when chapter box is stepped on!
+      const veilMat = new THREE.MeshBasicMaterial({ color: '#f3e8d6', transparent: true, opacity: 0.68 });
+      const veil = new THREE.Mesh(new THREE.PlaneGeometry(imgW, imgH), veilMat);
+      veil.position.z = 0.12;
+      veil.userData = { type: 'photo', photoId: idx };
+      grp.add(veil);
+      clickable.push(veil);
+
+      const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(Math.min(2.1, (imgW + 0.34) * 0.9), 0.5),
+        new THREE.MeshBasicMaterial({ map: makePlaqueTex(`Chapter ${idx + 1} • ${photo.title}`, photo.date) })
+      );
+      plaque.position.set(0, -(imgH + 0.34) / 2 - 0.55, 0.08);
+      plaque.userData = { type: 'photo', photoId: idx };
+      grp.add(plaque);
+      clickable.push(plaque);
+
+      const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.32, 8), blackFrameMat);
+      lamp.position.set(0, WALL_H - 3.25, 0.85); lamp.rotation.x = 0.55; grp.add(lamp);
+
+      scene.add(grp);
+
+      // Glowing Floor Stepping Box right in front of each photo!
+      const bx = Math.sin(angle) * (RADIUS - 4.0);
+      const bz = Math.cos(angle) * (RADIUS - 4.0);
+      const padMat = new THREE.MeshStandardMaterial({ color: '#d4b06b', emissive: '#9c7228', emissiveIntensity: 0.45, roughness: 0.4 });
+      const pad = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.08, 1.5), padMat);
+      pad.position.set(bx, 0.04, bz);
+      pad.rotation.y = angle;
+      pad.visible = false; // clean marble floor — only delicate flush gold ring shows!
+      scene.add(pad);
+
+      const padRingMat = new THREE.MeshBasicMaterial({ color: '#e8c47a', transparent: true, opacity: 0.45, side: THREE.DoubleSide });
+      const padRing = new THREE.Mesh(new THREE.RingGeometry(0.76, 0.86, 36), padRingMat);
+      padRing.rotation.x = -Math.PI / 2;
+      padRing.position.set(bx, 0.025, bz);
+      scene.add(padRing);
+
+      chapters.push({
+        id: idx, title: photo.title, date: photo.date, angle,
+        bx, bz, opened: false, reveal: 0,
+        picMat, veil, veilMat, padMat, padRing, padRingMat, frameMesh
+      });
+    });
+
+    // Animated Guiding Way Arrow (always points couple smoothly toward next unopened Chapter Box!)
+    const guideArrow = new THREE.Mesh(
+      new THREE.ConeGeometry(0.32, 0.85, 4),
+      new THREE.MeshBasicMaterial({ color: '#e6b85c', transparent: true, opacity: 0.88 })
+    );
+    guideArrow.rotation.x = Math.PI / 2;
+    scene.add(guideArrow);
+
+    // ================= ANIME-STYLE CHIBI AVATARS (NO GLASSES, BLAZER FOR KARTHIK, FULL PRINCESS FOR SRAVANI!) =================
+    const shadowGeo = new THREE.CircleGeometry(0.45, 20);
+    const shadowMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.14, depthWrite: false });
+
+    function makeHeartGeo() {
+      const s = new THREE.Shape();
+      s.moveTo(0, -0.3);
+      s.bezierCurveTo(-0.5, 0.05, -0.5, 0.5, 0, 0.22);
+      s.bezierCurveTo(0.5, 0.5, 0.5, 0.05, 0, -0.3);
+      const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 2 });
+      g.center(); return g;
+    }
+    const heartGeo = makeHeartGeo();
+
+    // KARTHIK: Stylish Tailored Navy Blazer, crisp white shirt, NO glasses, fluffy wavy dark hair, sculpted sneakers!
+    function createKarthik() {
+      const g = new THREE.Group();
+      const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.015; g.add(sh);
+
+      const skin = new THREE.MeshStandardMaterial({ color: '#f3cfb8', roughness: 0.65 });
+      const hair = new THREE.MeshStandardMaterial({ color: '#261d1c', roughness: 0.85 });
+      const blazer = new THREE.MeshStandardMaterial({ color: '#1f2d47', roughness: 0.65 }); // tailored navy blazer!
+      const shirt = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 });
+      const pant = new THREE.MeshStandardMaterial({ color: '#232833', roughness: 0.75 });
+      const shoeW = new THREE.MeshStandardMaterial({ color: '#f9fafc', roughness: 0.45 });
+      const shoeN = new THREE.MeshStandardMaterial({ color: '#1f2d47', roughness: 0.55 });
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.16, 12), skin);
+      neck.position.y = 1.44; g.add(neck);
+
+      // Cute chibi head (front face pointing toward -Z!)
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.32, 24, 18),
+        new THREE.MeshStandardMaterial({ map: makeChibiFaceTex({ skinHex: '#f3cfb8', isPrincess: false }), roughness: 0.68 })
+      );
+      head.position.y = 1.72;
+      head.rotation.y = Math.PI / 2;
+      g.add(head);
+
+      // Soft natural rounded anime hairstyle (seamless back coverage, matching reference illustration!)
+      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.338, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.48), hair);
+      hairCap.position.set(0, 1.8, 0.02);
+      hairCap.rotation.x = 0.24;
+      g.add(hairCap);
+      // Full seamless back & nape hair volume (no gap/helmet line!)
+      const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.33, 22, 16), hair);
+      hairBack.scale.set(0.99, 1.0, 0.88);
+      hairBack.position.set(0, 1.71, 0.08);
+      g.add(hairBack);
+      const hairNape = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.22, 18), hair);
+      hairNape.position.set(0, 1.5, 0.11);
+      g.add(hairNape);
+      // Soft wispy anime crown & side tufts
+      [
+        [-0.22, 1.94, 0.01, 0.13, 0.09, 0.14],
+        [-0.09, 2.02, -0.02, 0.15, 0.09, 0.16],
+        [0.08, 2.02, -0.02, 0.15, 0.09, 0.16],
+        [0.22, 1.93, 0.01, 0.13, 0.09, 0.14]
+      ].forEach(([hx, hy, hz, sx, sy, sz]) => {
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), hair);
+        tuft.scale.set(sx, sy, sz);
+        tuft.position.set(hx, hy, hz);
+        g.add(tuft);
+      });
+
+      // Tailored slim-fit Navy Blazer body cut (structured shoulders, tapered waist, crisp hem!)
+      const torsoUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.285, 0.225, 0.42, 22), blazer);
+      torsoUpper.position.y = 1.2; g.add(torsoUpper);
+      const torsoLower = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.25, 0.34, 22), blazer);
+      torsoLower.position.y = 0.84; g.add(torsoLower);
+      const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.295, 18, 12), blazer);
+      shoulder.scale.set(1.16, 0.38, 0.76); shoulder.position.y = 1.39; g.add(shoulder);
+      const shirtPanel = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.56, 0.08), shirt);
+      shirtPanel.position.set(0, 1.15, -0.245); g.add(shirtPanel);
+      const lapelPin = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), goldMat);
+      lapelPin.position.set(0.15, 1.28, -0.265); g.add(lapelPin);
+      const pocketSq = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.045, 0.02), shirt);
+      pocketSq.position.set(-0.14, 1.21, -0.265); pocketSq.rotation.z = 0.08; g.add(pocketSq);
+
+      // Legs + White/Navy Sculpted Sneakers
+      const legL = new THREE.Group(); legL.position.set(-0.135, 0.74, 0);
+      const legR = new THREE.Group(); legR.position.set(0.135, 0.74, 0);
+      [legL, legR].forEach(lg => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.092, 0.08, 0.62, 12), pant);
+        m.position.y = -0.31; lg.add(m);
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.165, 0.055, 0.29), shoeN);
+        sole.position.set(0, -0.71, -0.055); lg.add(sole);
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(0.155, 0.095, 0.26), shoeW);
+        upper.position.set(0, -0.645, -0.045); lg.add(upper);
+      });
+      g.add(legL, legR);
+
+      // Arms in Blazer sleeves
+      const armL = new THREE.Group(); armL.position.set(-0.33, 1.35, 0);
+      const armR = new THREE.Group(); armR.position.set(0.33, 1.35, 0);
+      [armL, armR].forEach(ar => {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), blazer); ar.add(cap);
+        const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.068, 0.42, 10), blazer);
+        sl.position.y = -0.21; ar.add(sl);
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.05, 10), shirt);
+        cuff.position.y = -0.43; ar.add(cuff);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), skin);
+        hand.position.y = -0.52; ar.add(hand);
+      });
+      g.add(armL, armR);
+
+      return { group: g, legL, legR, armL, armR, head };
+    }
+
+    // SRAVANI: Full Princess Royal Blush-Pink & Gold Gown, golden tiara, red ribbon bow, wavy hair, cute flats!
+    function createSravani() {
+      const g = new THREE.Group();
+      const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.015; g.add(sh);
+
+      const skin = new THREE.MeshStandardMaterial({ color: '#f7dac7', roughness: 0.62 });
+      const hair = new THREE.MeshStandardMaterial({ color: '#2b1e1d', roughness: 0.85 });
+      const gownTop = new THREE.MeshStandardMaterial({ color: '#f2a4be', roughness: 0.65 });
+      const gownSkirt = new THREE.MeshStandardMaterial({ color: '#e97ca1', roughness: 0.62 });
+      const ribbonRed = new THREE.MeshStandardMaterial({ color: '#c4314b', roughness: 0.6 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: '#d4b06b', roughness: 0.35, metalness: 0.4 });
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.11, 0.15, 10), skin);
+      neck.position.y = 1.4; g.add(neck);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.305, 24, 18),
+        new THREE.MeshStandardMaterial({ map: makeChibiFaceTex({ skinHex: '#f7dac7', isPrincess: true }), roughness: 0.66 })
+      );
+      head.position.y = 1.66;
+      head.rotation.y = Math.PI / 2;
+      g.add(head);
+
+      // Seamless flowing wavy anime princess hair (matching reference illustration — ZERO gap!)
+      const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.324, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.48), hair);
+      hairCap.position.set(0, 1.73, 0.02);
+      hairCap.rotation.x = 0.22;
+      g.add(hairCap);
+      // Full rounded back crown seamlessly joining the cascading wavy hair
+      const hairCrownBack = new THREE.Mesh(new THREE.SphereGeometry(0.322, 22, 16), hair);
+      hairCrownBack.scale.set(0.99, 1.02, 0.88);
+      hairCrownBack.position.set(0, 1.66, 0.08);
+      g.add(hairCrownBack);
+      // Smooth flowing cascading back hair panel (ordered bottom-to-top so normals face outward!)
+      const hairCurve = [
+        new THREE.Vector2(0.0, -0.36),
+        new THREE.Vector2(0.21, -0.32),
+        new THREE.Vector2(0.28, -0.18),
+        new THREE.Vector2(0.31, -0.02),
+        new THREE.Vector2(0.27, 0.14),
+        new THREE.Vector2(0.29, 0.3),
+        new THREE.Vector2(0.24, 0.44),
+        new THREE.Vector2(0.0, 0.46)
+      ];
+      const flowHairMat = new THREE.MeshStandardMaterial({ color: '#2b1e1d', roughness: 0.85, side: THREE.DoubleSide });
+      const flowHair = new THREE.Mesh(new THREE.LatheGeometry(hairCurve, 22), flowHairMat);
+      flowHair.scale.set(1.06, 1.0, 0.56);
+      flowHair.position.set(0, 1.32, 0.17);
+      g.add(flowHair);
+
+      // Cute Ruby Bow with tiny ribbon tails sitting cleanly on top of back hair!
+      [-0.095, 0.095].forEach(bx => {
+        const loop = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), ribbonRed);
+        loop.scale.set(1.25, 0.82, 0.5);
+        loop.position.set(bx, 1.67, 0.37);
+        loop.rotation.z = bx > 0 ? -0.18 : 0.18;
+        g.add(loop);
+        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.2, 0.02), ribbonRed);
+        tail.position.set(bx * 0.58, 1.54, 0.37);
+        tail.rotation.z = bx > 0 ? 0.25 : -0.25;
+        g.add(tail);
+      });
+      const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.044, 8, 8), ribbonRed);
+      bowKnot.position.set(0, 1.67, 0.39); g.add(bowKnot);
+
+      // Delicate Golden Princess Tiara Crown!
+      const tiara = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.022, 6, 18, Math.PI), goldMat);
+      tiara.position.set(0, 1.97, -0.08); tiara.rotation.x = 0.2; g.add(tiara);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.055), new THREE.MeshBasicMaterial({ color: '#ff8fb8' }));
+      gem.position.set(0, 2.05, -0.14); g.add(gem);
+
+      // Fitted Princess Bodice + Smooth Curved Bell-Flare Royal Ballgown Cut (lifted slightly so hem never clips floor pad!)
+      const bodice = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.17, 0.44, 20), gownTop);
+      bodice.position.y = 1.21; g.add(bodice);
+      const belt = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.028, 8, 22), goldMat);
+      belt.rotation.x = Math.PI / 2; belt.position.y = 1.01; g.add(belt);
+      const skirtGroup = new THREE.Group();
+      skirtGroup.position.y = 1.01;
+      const bellPts = [
+        new THREE.Vector2(0.57, -0.88),
+        new THREE.Vector2(0.59, -0.84),
+        new THREE.Vector2(0.51, -0.60),
+        new THREE.Vector2(0.39, -0.34),
+        new THREE.Vector2(0.27, -0.14),
+        new THREE.Vector2(0.175, 0.0)
+      ];
+      // Rich satin-blush ballgown with champagne-pearl tulle overskirt & ruby waist clasp!
+      const skirtMat = new THREE.MeshStandardMaterial({ color: '#e8779e', roughness: 0.36, metalness: 0.08, side: THREE.DoubleSide });
+      const skirt = new THREE.Mesh(new THREE.LatheGeometry(bellPts, 32), skirtMat);
+      skirtGroup.add(skirt);
+      const overskirtPts = [
+        new THREE.Vector2(0.46, -0.52),
+        new THREE.Vector2(0.48, -0.47),
+        new THREE.Vector2(0.36, -0.26),
+        new THREE.Vector2(0.24, -0.10),
+        new THREE.Vector2(0.18, 0.01)
+      ];
+      const overskirtMat = new THREE.MeshStandardMaterial({ color: '#ffdce8', roughness: 0.42, metalness: 0.05, transparent: true, opacity: 0.72, side: THREE.DoubleSide });
+      const overskirt = new THREE.Mesh(new THREE.LatheGeometry(overskirtPts, 32), overskirtMat);
+      skirtGroup.add(overskirt);
+      const overskirtTrim = new THREE.Mesh(new THREE.TorusGeometry(0.465, 0.016, 8, 32), goldMat);
+      overskirtTrim.rotation.x = Math.PI / 2; overskirtTrim.position.y = -0.5; skirtGroup.add(overskirtTrim);
+      const waistGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.042), ribbonRed);
+      waistGem.position.set(0, 0.0, -0.195); skirtGroup.add(waistGem);
+      const skirtTrim = new THREE.Mesh(new THREE.TorusGeometry(0.575, 0.028, 8, 34), goldMat);
+      skirtTrim.rotation.x = Math.PI / 2; skirtTrim.position.y = -0.86; skirtGroup.add(skirtTrim);
+      g.add(skirtGroup);
+
+      // Cute princess golden flats peeking under skirt
+      const legL = new THREE.Group(); legL.position.set(-0.14, 0.12, 0);
+      const legR = new THREE.Group(); legR.position.set(0.14, 0.12, 0);
+      [legL, legR].forEach(lg => {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.075, 0.22), shoeMat);
+        s.position.set(0, -0.08, -0.05); lg.add(s);
+      });
+      g.add(legL, legR);
+
+      // Puffy princess sleeves & graceful arms
+      const armL = new THREE.Group(); armL.position.set(-0.26, 1.32, 0);
+      const armR = new THREE.Group(); armR.position.set(0.26, 1.32, 0);
+      [armL, armR].forEach(ar => {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.105, 10, 8), gownTop); ar.add(puff);
+        const fa = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.42, 10), skin);
+        fa.position.y = -0.24; ar.add(fa);
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.058, 8, 8), skin);
+        hand.position.y = -0.47; ar.add(hand);
+      });
+      g.add(armL, armR);
+
+      return { group: g, legL, legR, armL, armR, head, skirtGroup };
+    }
+
+    const coupleGroup = new THREE.Group();
+    coupleGroup.position.set(0, 0, doorZ + 3.2); // Start outside the closed museum doors!
+    scene.add(coupleGroup);
+
+    const sravani = createSravani();
+    const karthik = createKarthik();
+    sravani.group.position.set(-0.48, 0, 0);
+    karthik.group.position.set(0.48, 0, 0);
+    coupleGroup.add(sravani.group, karthik.group);
+
+    // Subtle joined hand-clasp so their hands truly meet & move together naturally!
+    const claspMat = new THREE.MeshStandardMaterial({ color: '#f5d2be', roughness: 0.6 });
+    const handClasp = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), claspMat);
+    handClasp.scale.set(1.25, 0.85, 0.9);
+    handClasp.position.set(0, 0.88, 0);
+    coupleGroup.add(handClasp);
+
+    // Cute always-facing-camera ♥ Heart Sprites (no flat vertical strips!)
+    function makeHeartSpriteTex(color) {
+      const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, 128, 128);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(64, 104);
+      ctx.bezierCurveTo(18, 74, 12, 34, 42, 26);
+      ctx.bezierCurveTo(56, 22, 64, 34, 64, 42);
+      ctx.bezierCurveTo(64, 34, 72, 22, 86, 26);
+      ctx.bezierCurveTo(116, 34, 110, 74, 64, 104);
+      ctx.closePath();
+      ctx.fill();
+      return new THREE.CanvasTexture(c);
+    }
+    const heartTexPink = makeHeartSpriteTex('#ff5c93');
+    const heartTexBlush = makeHeartSpriteTex('#ffa4c2');
+    const heartTexGold = makeHeartSpriteTex('#ffd98a');
+    const heartTexArr = [heartTexPink, heartTexBlush, heartTexGold];
+
+    // Lightweight drifting pastel rose petals & golden bokeh dust inside the dome!
+    const petalCount = 70;
+    const petalGeo = new THREE.BufferGeometry();
+    const petalPos = new Float32Array(petalCount * 3);
+    const petalMeta = [];
+    for (let i = 0; i < petalCount; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 2.6 + Math.random() * (RADIUS - 3.6);
+      const y = 0.6 + Math.random() * (WALL_H - 1.2);
+      petalPos[i * 3] = Math.cos(ang) * rad;
+      petalPos[i * 3 + 1] = y;
+      petalPos[i * 3 + 2] = Math.sin(ang) * rad;
+      petalMeta.push({ ang, rad, y, spd: 0.16 + Math.random() * 0.22, sway: Math.random() * Math.PI * 2 });
+    }
+    petalGeo.setAttribute('position', new THREE.BufferAttribute(petalPos, 3));
+    const petalPoints = new THREE.Points(petalGeo, new THREE.PointsMaterial({
+      size: 0.24, map: makeDotTex(255, 204, 214), transparent: true, opacity: 0.68, depthWrite: false
+    }));
+    scene.add(petalPoints);
+
+    // Twinkling Starry Dome Ceiling (lightweight planetarium magic!)
+    const starCount = 90;
+    const starGeo = new THREE.BufferGeometry();
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      const phi = Math.random() * Math.PI * 0.44;
+      const theta = Math.random() * Math.PI * 2;
+      const sr = RADIUS - 0.5;
+      starPos[i * 3] = Math.sin(phi) * Math.cos(theta) * sr;
+      starPos[i * 3 + 1] = WALL_H - 0.2 + Math.cos(phi) * sr * 0.34;
+      starPos[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * sr;
+    }
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({
+      size: 0.34, map: makeDotTex(255, 232, 178), transparent: true, opacity: 0.85,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    scene.add(new THREE.Points(starGeo, starMat));
+
+    // Finale Celebration Rose-Gold Sparkle Burst (activates at 13/13 forehead kiss!)
+    const sparkCount = 48;
+    const sparkGeo = new THREE.BufferGeometry();
+    const sparkPos = new Float32Array(sparkCount * 3);
+    const sparkMeta = [];
+    for (let i = 0; i < sparkCount; i++) {
+      sparkMeta.push({
+        ang: (i / sparkCount) * Math.PI * 2,
+        rad: 0.8 + Math.random() * 4.2,
+        spd: 0.55 + Math.random() * 0.6,
+        phase: Math.random()
+      });
+    }
+    sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3));
+    const sparkMat = new THREE.PointsMaterial({
+      size: 0.32, map: makeDotTex(255, 215, 138), transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    scene.add(new THREE.Points(sparkGeo, sparkMat));
+
+    // 5. Golden Sparkle Footstep Trail Following Karthi & Sravani!
+    const trailCount = 36;
+    const trailGeo = new THREE.BufferGeometry();
+    const trailPos = new Float32Array(trailCount * 3);
+    const trailLife = new Float32Array(trailCount);
+    for (let i = 0; i < trailCount; i++) { trailPos[i * 3 + 1] = -10; trailLife[i] = 0; }
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+    const trailMat = new THREE.PointsMaterial({
+      size: 0.24, map: makeDotTex(255, 222, 138), transparent: true, opacity: 0.72,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    scene.add(new THREE.Points(trailGeo, trailMat));
+    let trailIdx = 0, trailTimer = 0;
+    const heartPool = [];
+    for (let i = 0; i < 16; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: heartTexArr[i % 3], transparent: true, opacity: 0, depthWrite: false
+      }));
+      const sc = 0.28 + (i % 3) * 0.08;
+      sp.scale.set(sc, sc, 1);
+      scene.add(sp);
+      heartPool.push({ mesh: sp, phase: i * 0.25 });
+    }
+
+    // ================= ROMANTIC MUSIC (kannuladha.mp3 hook + tender fallback melody) =================
+    const bgAudio = document.getElementById('bgAudio');
+    bgAudio.loop = true;
+    bgAudio.addEventListener('ended', () => {
+      bgAudio.currentTime = 0;
+      if (musicPlaying) bgAudio.play().catch(() => {});
+    });
+    const musicMini = document.getElementById('musicMini');
+    let audioCtx = null, musicPlaying = false, musicTimer = null, usingMp3 = false;
+    // Tender romantic lullaby melody (gentle instrumental fallback if kannuladha.mp3 isn't added yet)
+    const melody = [
+      329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 329.63, 392.00,
+      440.00, 493.88, 523.25, 493.88, 440.00, 392.00, 329.63, 293.66,
+      261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 261.63
+    ];
+    const bassPad = [130.81, 164.81, 174.61, 196.00];
+    let nIdx = 0;
+    function playNote() {
+      if (!audioCtx || !musicPlaying || usingMp3) return;
+      const now = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = melody[nIdx % melody.length];
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.exponentialRampToValueAtTime(0.042, now + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + 1.65);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(now); o.stop(now + 1.75);
+
+      if (nIdx % 4 === 0) {
+        const b = audioCtx.createOscillator(), bg = audioCtx.createGain();
+        b.type = 'sine';
+        b.frequency.value = bassPad[Math.floor(nIdx / 4) % bassPad.length];
+        bg.gain.setValueAtTime(0.001, now);
+        bg.gain.exponentialRampToValueAtTime(0.028, now + 0.5);
+        bg.gain.exponentialRampToValueAtTime(0.0008, now + 3.6);
+        b.connect(bg); bg.connect(audioCtx.destination);
+        b.start(now); b.stop(now + 3.7);
+      }
+      nIdx++;
+    }
+    function startFallbackSynth() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume?.();
+      playNote();
+      if (!musicTimer) musicTimer = setInterval(playNote, 820);
+    }
+    function toggleMusic(force) {
+      musicPlaying = typeof force === 'boolean' ? force : !musicPlaying;
+      document.getElementById('dockMusic').classList.toggle('active', musicPlaying);
+      musicMini.classList.toggle('active', musicPlaying);
+      if (musicPlaying) {
+        bgAudio.volume = 0.72;
+        const p = bgAudio.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => { usingMp3 = true; if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } })
+           .catch(() => { usingMp3 = false; startFallbackSynth(); });
+        } else {
+          usingMp3 = false; startFallbackSynth();
+        }
+      } else {
+        bgAudio.pause();
+        if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+      }
+    }
+    musicMini.addEventListener('click', () => toggleMusic());
+
+    // ================= GAMEPLAY / CHOREOGRAPHY STATE =================
+    let mode = 'notify'; // 'notify' | 'doorOpen' | 'walk' | 'finale'
+    let doorStart = 0;
+    let openedCount = 0;
+    let lastOpenedChapter = null;
+    let chapterDanceTimer = 0;
+    let chapterPauseTimer = 0;
+    let finaleCardTimer = 0;
+    let cardAutoOpened = false;
+    let danceMode = 'none';
+    let autoTour = true, tourPaused = false, tourSpeed = 1, tourIdx = 0;
+    let firstPerson = false;
+    let camYaw = 0;
+    let joyX = 0, joyY = 0;
+    const held = { fwd: false, back: false, left: false, right: false };
+    let activePhotoId = 0;
+
+    const notifWrap = document.getElementById('notifWrap');
+    const cinemaBanner = document.getElementById('cinemaBanner');
+    const cinemaText = document.getElementById('cinemaText');
+    const progressCount = document.getElementById('progressCount');
+    const bookPrompt = document.getElementById('bookPrompt');
+    const nearPill = document.getElementById('nearPill');
+    const huds = document.querySelectorAll('.hud');
+    const tagS = document.getElementById('tagSravani');
+    const tagK = document.getElementById('tagKarthik');
+
+    function showBanner(msg, ms = 3200) {
+      cinemaText.textContent = msg;
+      cinemaBanner.classList.add('show');
+      if (ms > 0) setTimeout(() => cinemaBanner.classList.remove('show'), ms);
+    }
+
+    setTimeout(() => { if (mode === 'notify') notifWrap.classList.add('show'); }, 600);
+
+    document.getElementById('acceptHandBtn').addEventListener('click', () => {
+      // Guarantee clean iOS Safari / Android Chrome audio unlock right inside the user tap gesture!
+      bgAudio.loop = true;
+      bgAudio.playsInline = true;
+      if (bgAudio.readyState === 0) bgAudio.load();
+      notifWrap.classList.remove('show');
+      mode = 'doorOpen';
+      doorStart = performance.now();
+      showBanner("Let's walk into our journey ✨", 3400);
+      toggleMusic(true);
+    });
+
+    function enterWalk() {
+      mode = 'walk';
+      coupleGroup.position.set(0, 0, 8.2);
+      camYaw = 0;
+      camera.position.set(0, 2.9, 13.4);
+      camera.lookAt(0, 2.0, 2.2);
+      // Pure cinematic auto-journey: starts immediately walking Chapter 1 → 13!
+      autoTour = true;
+      tourPaused = false;
+      tourIdx = 0;
+      chapterPauseTimer = 0.5;
+      huds.forEach(h => h.classList.add('show'));
+    }
+
+    // Smooth button hold bindings
+    function bindBtn(id, k) {
+      const el = document.getElementById(id);
+      const down = (e) => {
+        e.preventDefault();
+        if (mode === 'finale') mode = 'walk';
+        danceMode = 'none'; stopTour(); held[k] = true; el.classList.add('active');
+      };
+      const up = () => { held[k] = false; el.classList.remove('active'); };
+      el.addEventListener('mousedown', down);
+      el.addEventListener('touchstart', down, { passive: false });
+      window.addEventListener('mouseup', up);
+      window.addEventListener('touchend', up);
+    }
+    bindBtn('btnFwd', 'fwd'); bindBtn('btnBack', 'back');
+    bindBtn('btnLeft', 'left'); bindBtn('btnRight', 'right');
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      // Laptop shortcut: Command + K (Mac) or Ctrl + K triggers the kneeling hand-kiss animation!
+      if ((e.metaKey || e.ctrlKey) && k === 'k') {
+        e.preventDefault();
+        if (document.querySelector('.modal-bg.open')) {
+          document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
+        }
+        notifWrap.classList.remove('show');
+        huds.forEach(h => h.classList.add('show'));
+        danceMode = 'none';
+        chapterDanceTimer = 0;
+        const kissSpot = (mode === 'walk')
+          ? { bx: coupleGroup.position.x, bz: coupleGroup.position.z, angle: coupleGroup.rotation.y }
+          : (chapters[0] || { bx: 0, bz: 7.5, angle: 0 });
+        if (mode === 'finale') kneel = 0; // replay fresh animation!
+        triggerFinalKissAt(kissSpot);
+        return;
+      }
+      if ((mode !== 'walk' && mode !== 'finale') || document.querySelector('.modal-bg.open')) return;
+      if (k === 'w' || e.key === 'ArrowUp') { held.fwd = true; if (mode === 'finale') mode = 'walk'; danceMode = 'none'; stopTour(); }
+      if (k === 's' || e.key === 'ArrowDown') { held.back = true; if (mode === 'finale') mode = 'walk'; danceMode = 'none'; stopTour(); }
+      if (k === 'a' || e.key === 'ArrowLeft') { held.left = true; stopTour(); }
+      if (k === 'd' || e.key === 'ArrowRight') { held.right = true; stopTour(); }
+    });
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w' || e.key === 'ArrowUp') held.fwd = false;
+      if (k === 's' || e.key === 'ArrowDown') held.back = false;
+      if (k === 'a' || e.key === 'ArrowLeft') held.left = false;
+      if (k === 'd' || e.key === 'ArrowRight') held.right = false;
+    });
+
+    // Mobile-optimized Joystick
+    const joy = document.getElementById('joystick');
+    const knob = document.getElementById('joyKnob');
+    let joyOn = false;
+    function updJoy(cx, cy) {
+      const r = joy.getBoundingClientRect();
+      const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+      const maxR = r.width / 2 - 16;
+      const d = Math.min(Math.hypot(dx, dy), maxR);
+      const a = Math.atan2(dy, dx);
+      knob.style.transform = `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d}px)`;
+      joyX = (Math.cos(a) * d) / maxR;
+      joyY = (Math.sin(a) * d) / maxR;
+    }
+    joy.addEventListener('pointerdown', (e) => {
+      joyOn = true; if (mode === 'finale') mode = 'walk'; danceMode = 'none'; stopTour();
+      joy.setPointerCapture(e.pointerId); updJoy(e.clientX, e.clientY);
+    });
+    joy.addEventListener('pointermove', (e) => { if (joyOn) updJoy(e.clientX, e.clientY); });
+    const endJoy = () => { joyOn = false; joyX = 0; joyY = 0; knob.style.transform = 'translate(0,0)'; };
+    joy.addEventListener('pointerup', endJoy);
+    joy.addEventListener('pointercancel', endJoy);
+
+    // Drag to turn + Tap any revealed photo
+    const raycaster = new THREE.Raycaster();
+    const ptr = new THREE.Vector2();
+    let dragging = false, sx = 0, mdist = 0;
+    canvas.addEventListener('pointerdown', (e) => { dragging = true; sx = e.clientX; mdist = 0; });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging || (mode !== 'walk' && mode !== 'finale')) return;
+      const dx = e.clientX - sx; mdist += Math.abs(dx); sx = e.clientX;
+      camYaw -= dx * 0.0055;
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (!dragging) return; dragging = false;
+      if ((mode === 'walk' || mode === 'finale') && mdist < 10) {
+        ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
+        ptr.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(ptr, camera);
+        const hits = raycaster.intersectObjects(clickable, false);
+        if (hits.length > 0 && hits[0].object.userData.type === 'photo') {
+          openPhotoModal(hits[0].object.userData.photoId);
+        }
+      }
+    });
+
+    // Right Dock
+    const tourBar = document.getElementById('tourBar');
+    const walkPill = document.getElementById('walkPill');
+    const dancePop = document.getElementById('dancePop');
+    function stopTour() {
+      autoTour = false; tourPaused = false;
+      document.getElementById('dockTour').classList.remove('active');
+      tourBar.classList.remove('show');
+      if (mode === 'walk' || mode === 'finale') walkPill.style.display = 'flex';
+    }
+    document.getElementById('dockTour').addEventListener('click', () => {
+      if (autoTour) { stopTour(); return; }
+      mode = 'walk'; autoTour = true; tourPaused = false; danceMode = 'none';
+      const next = chapters.findIndex(c => !c.opened);
+      tourIdx = next >= 0 ? next : 0;
+      document.getElementById('dockTour').classList.add('active');
+      walkPill.style.display = 'none';
+      tourBar.classList.add('show');
+    });
+    document.getElementById('tourStop').addEventListener('click', stopTour);
+    document.getElementById('tourPause').addEventListener('click', (e) => {
+      tourPaused = !tourPaused; e.target.textContent = tourPaused ? 'Resume' : 'Pause';
+    });
+    tourBar.querySelectorAll('[data-spd]').forEach(b => {
+      b.addEventListener('click', () => {
+        tourSpeed = parseFloat(b.dataset.spd);
+        tourBar.querySelectorAll('[data-spd]').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+      });
+    });
+
+    document.getElementById('dockDance').addEventListener('click', () => {
+      dancePop.classList.toggle('open');
+      document.getElementById('dockDance').classList.toggle('active');
+    });
+    dancePop.querySelectorAll('.pop-item').forEach(b => {
+      b.addEventListener('click', () => {
+        danceMode = b.dataset.dance; stopTour();
+        dancePop.classList.remove('open');
+        document.getElementById('dockDance').classList.toggle('active', danceMode !== 'none');
+      });
+    });
+    document.getElementById('dockMusic').addEventListener('click', () => toggleMusic());
+    document.getElementById('dockView').addEventListener('click', (e) => {
+      firstPerson = !firstPerson; e.currentTarget.classList.toggle('active', firstPerson);
+    });
+    document.getElementById('fsBtn').addEventListener('click', () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    });
+
+    // Greeting Card Modal
+    const cardModal = document.getElementById('cardModal');
+    const greetingCard = document.getElementById('greetingCard');
+    bookPrompt.addEventListener('click', () => { greetingCard.classList.remove('opened'); cardModal.classList.add('open'); });
+    document.getElementById('openCardBtn').addEventListener('click', (e) => { e.stopPropagation(); greetingCard.classList.add('opened'); });
+    document.getElementById('cardCover').addEventListener('click', () => greetingCard.classList.add('opened'));
+    document.getElementById('closeCardBtn').addEventListener('click', (e) => { e.stopPropagation(); cardModal.classList.remove('open'); });
+    document.getElementById('replayJourneyBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      cardModal.classList.remove('open');
+      greetingCard.classList.remove('opened');
+      bookPrompt.classList.remove('show');
+      chapters.forEach(ch => {
+        ch.opened = false;
+        ch.reveal = 0;
+        ch.picMat.opacity = 0.16;
+        ch.picMat.transparent = true;
+        ch.veil.visible = true;
+        ch.veilMat.opacity = 0.68;
+        ch.padMat.color.set('#d4b06b');
+        ch.padMat.emissive.set('#9c7228');
+        ch.frameMesh.material = blackFrameMat;
+      });
+      openedCount = 0;
+      progressCount.textContent = `0/${chapters.length}`;
+      lastOpenedChapter = null;
+      tourIdx = 0;
+      chapterPauseTimer = 0;
+      chapterDanceTimer = 0;
+      sravaniSpinRemain = 0;
+      finaleCardTimer = 0;
+      cardAutoOpened = false;
+      kneel = 0;
+      doorOpenAmt = 0;
+      handClasp.visible = true;
+      mode = 'notify';
+      huds.forEach(h => h.classList.remove('show'));
+      notifWrap.classList.add('show');
+    });
+    cardModal.addEventListener('click', (e) => { if (e.target === cardModal) cardModal.classList.remove('open'); });
+
+    // Photo Modal
+    const photoModal = document.getElementById('photoModal');
+    function openPhotoModal(id) {
+      activePhotoId = id; const p = PHOTOS[id]; if (!p) return;
+      document.getElementById('modalImg').src = p.dataUrl;
+      document.getElementById('modalTitle').textContent = `Chapter ${id + 1} — ${p.title}`;
+      document.getElementById('modalMeta').textContent = `Chapter ${id + 1} of ${PHOTOS.length}  •  ${p.date}`;
+      photoModal.classList.add('open');
+    }
+    document.getElementById('closePhotoModal').addEventListener('click', () => photoModal.classList.remove('open'));
+    document.getElementById('prevPhoto').addEventListener('click', () => openPhotoModal((activePhotoId - 1 + PHOTOS.length) % PHOTOS.length));
+    document.getElementById('nextPhoto').addEventListener('click', () => openPhotoModal((activePhotoId + 1) % PHOTOS.length));
+    photoModal.addEventListener('click', (e) => { if (e.target === photoModal) photoModal.classList.remove('open'); });
+
+    function triggerFinalKissAt(ch) {
+      stopTour();
+      mode = 'finale';
+      lastOpenedChapter = ch;
+      finaleCardTimer = 5.2; // slower romantic pause to savor the hand-kiss before card opens!
+      cardAutoOpened = false;
+      coupleGroup.position.set(ch.bx, 0, ch.bz);
+      // Face inward/along tangent so both avatars & kiss are crystal clear!
+      coupleGroup.rotation.y = ch.angle + Math.PI * 0.5;
+      showBanner('Forever starts with your hand in mine ❤️', 4200);
+      bookPrompt.classList.add('show');
+    }
+
+    function updTag(el, grp) {
+      if (firstPerson || mode === 'notify') { el.classList.remove('show'); return; }
+      const v = new THREE.Vector3(); grp.getWorldPosition(v); v.y += 2.3; v.project(camera);
+      if (v.z > 1) { el.classList.remove('show'); return; }
+      el.style.left = `${(v.x * 0.5 + 0.5) * window.innerWidth}px`;
+      el.style.top = `${(-v.y * 0.5 + 0.5) * window.innerHeight}px`;
+      el.classList.add('show');
+    }
+
+    function damp(c, tgt, l, dt) { return c + (tgt - c) * (1 - Math.exp(-l * dt)); }
+
+    // ================= MAIN 60FPS LOOP =================
+    const clock = new THREE.Clock();
+    let walkPhase = 0, kneel = 0, doorOpenAmt = 0;
+    let sravaniSpinRemain = 0; // exactly ONE graceful princess twirl per chapter!
+    const camLookTarget = new THREE.Vector3(0, 2.0, 2.2);
+    function dampAngle(a, b, lambda, dt) {
+      let diff = b - a;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      return a + diff * (1 - Math.exp(-lambda * dt));
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      // Animate central fountain water droplets
+      const da = dropGeo.getAttribute('position');
+      for (let i = 0; i < dropCount; i++) {
+        const m = dropMeta[i];
+        const p = (t * m.spd + m.phase) % 1;
+        const sy = m.tier === 0 ? 3.45 : 2.1;
+        da.setXYZ(i, Math.cos(m.ang) * p * m.rad, Math.max(0.68, sy + Math.sin(p * Math.PI) * (m.tier === 0 ? 1.0 : 0.6) - p * 1.45), Math.sin(m.ang) * p * m.rad);
+      }
+      da.needsUpdate = true;
+
+      // Gently drift pastel rose petals & golden bokeh sparkles
+      const pa = petalGeo.getAttribute('position');
+      for (let i = 0; i < petalCount; i++) {
+        const pm = petalMeta[i];
+        const py = ((pm.y - t * pm.spd) % (WALL_H - 1.0) + (WALL_H - 1.0)) % (WALL_H - 1.0) + 0.5;
+        const paAng = pm.ang + t * 0.04;
+        pa.setXYZ(i, Math.cos(paAng) * pm.rad + Math.sin(t * 0.8 + pm.sway) * 0.2, py, Math.sin(paAng) * pm.rad + Math.cos(t * 0.8 + pm.sway) * 0.2);
+      }
+      pa.needsUpdate = true;
+
+      // Subtle fairy light twinkle & expanding fountain water ripples
+      fairyMat.opacity = 0.78 + Math.sin(t * 2.6) * 0.16;
+      fountainRipples.forEach(fr => {
+        const rp = (t * 0.34 + fr.phase) % 1;
+        const rScale = 0.55 + rp * 4.4;
+        fr.mesh.scale.set(rScale, rScale, 1);
+        fr.mat.opacity = (1 - rp) * 0.42;
+      });
+
+      // Animate Tony Stark Holographic 3D Love Projector & Zero-Gravity Hearts!
+      holoGroup.position.y = 4.72 + Math.sin(t * 1.4) * 0.14;
+      holoHeart.rotation.y = t * 0.55;
+      holoHeart.rotation.z = Math.sin(t * 1.1) * 0.08;
+      const hPulse = mode === 'finale' ? (1.06 + Math.sin(t * 3.8) * 0.085) : (1 + Math.sin(t * 2.4) * 0.055);
+      holoHeart.scale.set(hPulse, hPulse, hPulse);
+      // Warm golden celebration glow on the Stark 3D Heart during the finale!
+      holoHeart.material.emissive.set(mode === 'finale' ? '#d98a2b' : '#a81c50');
+      holoHeart.material.emissiveIntensity = damp(holoHeart.material.emissiveIntensity, mode === 'finale' ? 0.95 : 0.55, 3, dt);
+
+      // Gentle twinkling ceiling stars
+      starMat.opacity = 0.58 + Math.sin(t * 2.0) * 0.24;
+
+      // Finale celebration rose-gold sparkle burst around the couple!
+      sparkMat.opacity = damp(sparkMat.opacity, mode === 'finale' ? 0.92 : 0, 2.5, dt);
+      if (sparkMat.opacity > 0.01) {
+        const spa = sparkGeo.getAttribute('position');
+        for (let i = 0; i < sparkCount; i++) {
+          const sm = sparkMeta[i];
+          const p = (t * sm.spd * 0.45 + sm.phase) % 1;
+          spa.setXYZ(
+            i,
+            coupleGroup.position.x + Math.cos(sm.ang + t * 0.3) * sm.rad * (0.4 + p * 0.7),
+            0.9 + Math.sin(p * Math.PI) * 3.8,
+            coupleGroup.position.z + Math.sin(sm.ang + t * 0.3) * sm.rad * (0.4 + p * 0.7)
+          );
+        }
+        spa.needsUpdate = true;
+      }
+
+      holoRing1.rotation.x = Math.PI * 0.32 + t * 0.55;
+      holoRing1.rotation.y = t * 0.4;
+      holoRing2.rotation.x = -Math.PI * 0.28 + t * 0.35;
+      holoRing2.rotation.z = t * 0.45;
+      holoRing3.rotation.y = -t * 0.32;
+      holoRing3.rotation.x = Math.PI * 0.48 + Math.sin(t * 0.7) * 0.22;
+
+      projBase.rotation.z = t * 0.8;
+      orbitHearts.forEach((oh, i) => {
+        const a = oh.ang + t * oh.spd;
+        oh.mesh.position.set(
+          Math.cos(a) * oh.rad,
+          oh.yOff + Math.sin(t * 1.8 + i) * 0.28,
+          Math.sin(a) * oh.rad
+        );
+        oh.mesh.rotation.y = -a + t * 0.9;
+        oh.mesh.rotation.x = Math.sin(t * 1.2 + i) * 0.2;
+      });
+
+      let moving = false;
+
+      if (mode === 'notify') {
+        // Sravani & Karthik stand right outside the grand closed Museum Double Doors!
+        coupleGroup.position.set(0, 0, doorZ + 3.2);
+        coupleGroup.rotation.y = 0;
+        sravani.group.position.set(-0.48, 0, 0);
+        karthik.group.position.set(0.48, 0, 0);
+    // Keep the exterior entrance camera further back & aimed slightly up so the top notification sits cleanly ABOVE the door sign!
+        camera.position.set(Math.sin(t * 0.25) * 0.35, 2.35, doorZ + 9.8);
+        camera.lookAt(0, 3.45, doorZ);
+      } else if (mode === 'doorOpen') {
+        const el = (performance.now() - doorStart) / 1000;
+        // Walk straight through the open doors into the bright circular museum (slower, gentle pace!)
+        const wT = Math.min(1, Math.max(0, (el - 0.7) / 4.4));
+        coupleGroup.position.z = (doorZ + 3.2) + (8.2 - (doorZ + 3.2)) * wT;
+        moving = wT > 0 && wT < 1;
+
+        // Open doors cleanly, then swing them CLOSED behind the couple once inside!
+        const passedInside = coupleGroup.position.z < doorZ - 1.8;
+        doorOpenAmt = damp(doorOpenAmt, passedInside ? 0 : 1, passedInside ? 2.4 : 3.2, dt);
+
+        const rawCamZ = coupleGroup.position.z + 5.6;
+        camera.position.set(0, 2.85, passedInside ? Math.min(rawCamZ, doorZ - 1.6) : rawCamZ);
+        camera.lookAt(0, 2.1, coupleGroup.position.z - 5);
+        if (el >= 5.4) enterWalk();
+      } else if (mode === 'walk') {
+        // Ensure doors smoothly finish closing behind them once inside
+        doorOpenAmt = damp(doorOpenAmt, 0, 2.4, dt);
+        // Smooth Free-Roam 360° with SLIDING collision (never gets stuck!)
+        const moveSpd = 5.6;
+        const turnSpd = 1.75;
+        let fwdAmt = 0;
+        if (held.fwd) fwdAmt += 1;
+        if (held.back) fwdAmt -= 1;
+        if (Math.abs(joyY) > 0.08) fwdAmt -= joyY;
+        if (held.left) camYaw += turnSpd * dt;
+        if (held.right) camYaw -= turnSpd * dt;
+        if (Math.abs(joyX) > 0.08) camYaw -= joyX * turnSpd * dt;
+
+        if (autoTour && !tourPaused && chapters.length > 0) {
+          if (chapterPauseTimer > 0) {
+            chapterPauseTimer -= dt;
+            moving = false;
+            // Smoothly glide camera & couple to admire the unveiled chapter photo (no sudden snap!)
+            const chView = chapters[Math.min(tourIdx, chapters.length - 1)];
+            if (chView) camYaw = dampAngle(camYaw, chView.angle + Math.PI, 1.8, dt);
+          } else {
+            const target = chapters[tourIdx % chapters.length];
+            // Walk smoothly along the circular path (never cutting through the fountain!)
+            const curAng = Math.atan2(coupleGroup.position.x, coupleGroup.position.z);
+            let dAng = target.angle - curAng;
+            while (dAng > Math.PI) dAng -= Math.PI * 2;
+            while (dAng < -Math.PI) dAng += Math.PI * 2;
+            const pathR = RADIUS - 4.0;
+            const curR = Math.hypot(coupleGroup.position.x, coupleGroup.position.z);
+            const dist = Math.hypot(target.bx - coupleGroup.position.x, target.bz - coupleGroup.position.z);
+            if (dist < 0.72) {
+              // Pause gracefully at each chapter while room dims softly & photo pops crisp!
+              chapterPauseTimer = 4.2;
+              tourIdx = Math.min(chapters.length - 1, tourIdx + 1);
+            } else {
+              const angStep = Math.sign(dAng) * Math.min(Math.abs(dAng), 0.22 * tourSpeed * dt);
+              const nextAng = curAng + angStep;
+              const nextR = damp(curR, pathR, 2.2, dt);
+              const nx = Math.sin(nextAng) * nextR;
+              const nz = Math.cos(nextAng) * nextR;
+              const vx = nx - coupleGroup.position.x;
+              const vz = nz - coupleGroup.position.z;
+              camYaw = dampAngle(camYaw, Math.atan2(-vx, -vz), 2.2, dt);
+              coupleGroup.position.x = nx;
+              coupleGroup.position.z = nz;
+              moving = true;
+            }
+          }
+        } else if (Math.abs(fwdAmt) > 0.01) {
+          moving = true;
+          let nx = coupleGroup.position.x - Math.sin(camYaw) * fwdAmt * moveSpd * dt;
+          let nz = coupleGroup.position.z - Math.cos(camYaw) * fwdAmt * moveSpd * dt;
+          let d = Math.hypot(nx, nz);
+          // Smooth radial slide (NEVER freezes/gets stuck!)
+          const minR = FOUNTAIN_R + 1.3;
+          const maxR = RADIUS - 2.6;
+          if (d < minR && d > 0.001) { nx = (nx / d) * minR; nz = (nz / d) * minR; }
+          if (d > maxR) { nx = (nx / d) * maxR; nz = (nz / d) * maxR; }
+          coupleGroup.position.x = nx;
+          coupleGroup.position.z = nz;
+        }
+
+        coupleGroup.rotation.y = dampAngle(coupleGroup.rotation.y, camYaw, 3.2, dt);
+
+        // Camera strictly clamped inside circular rotunda wall (buttery cinema damping — zero sudden snaps!)
+        let tcx = coupleGroup.position.x + Math.sin(camYaw) * (firstPerson ? -0.35 : 5.2);
+        let tcz = coupleGroup.position.z + Math.cos(camYaw) * (firstPerson ? -0.35 : 5.2);
+        const cr = Math.hypot(tcx, tcz);
+        if (cr > RADIUS - 1.9) { tcx = (tcx / cr) * (RADIUS - 1.9); tcz = (tcz / cr) * (RADIUS - 1.9); }
+        if (tcz > doorZ - 1.5 && Math.abs(tcx) < 4.8) tcz = doorZ - 1.5;
+
+        camera.position.x = damp(camera.position.x, tcx, 2.2, dt);
+        camera.position.y = damp(camera.position.y, firstPerson ? 1.75 : 2.85, 2.2, dt);
+        camera.position.z = damp(camera.position.z, tcz, 2.2, dt);
+
+        const targetLookX = coupleGroup.position.x - Math.sin(camYaw) * 6;
+        const targetLookY = firstPerson ? 2.4 : 2.2;
+        const targetLookZ = coupleGroup.position.z - Math.cos(camYaw) * 6;
+        camLookTarget.x = damp(camLookTarget.x, targetLookX, 2.4, dt);
+        camLookTarget.y = damp(camLookTarget.y, targetLookY, 2.4, dt);
+        camLookTarget.z = damp(camLookTarget.z, targetLookZ, 2.4, dt);
+        camera.lookAt(camLookTarget);
+
+        // Check Chapter Floor Boxes!
+        let nextUnopened = null;
+        let nearCh = null, nearDist = 4.2;
+        for (const ch of chapters) {
+          const d = Math.hypot(coupleGroup.position.x - ch.bx, coupleGroup.position.z - ch.bz);
+          if (!ch.opened && !nextUnopened) nextUnopened = ch;
+          if (d < 1.85 && !ch.opened) {
+            ch.opened = true;
+            openedCount++;
+            progressCount.textContent = `${openedCount}/${chapters.length}`;
+            ch.padMat.color.set('#4fb37c');
+            ch.padMat.emissive.set('#2c7a4f');
+            ch.frameMesh.material = goldMat;
+            // Graceful ONE-direction princess twirl only every 3rd chapter (3, 6, 9, 12)!
+            if (openedCount % 3 === 0 && openedCount < chapters.length) {
+              sravaniSpinRemain = Math.PI * 2;
+              chapterDanceTimer = 2.6;
+            }
+            showBanner(`${ch.date} • ${ch.title} ✨`, 3000);
+            if (openedCount === chapters.length) {
+              triggerFinalKissAt(ch);
+            }
+          }
+          if (d < nearDist && ch.opened) { nearDist = d; nearCh = ch; }
+        }
+
+        // Update Guiding Floor Arrow toward next unopened chapter box!
+        if (nextUnopened) {
+          guideArrow.visible = true;
+          const gdx = nextUnopened.bx - coupleGroup.position.x;
+          const gdz = nextUnopened.bz - coupleGroup.position.z;
+          const ga = Math.atan2(gdx, gdz);
+          guideArrow.position.set(coupleGroup.position.x + Math.sin(ga) * 2.1, 0.32 + Math.sin(t * 4) * 0.06, coupleGroup.position.z + Math.cos(ga) * 2.1);
+          guideArrow.rotation.set(Math.PI / 2, 0, -ga);
+        } else {
+          guideArrow.visible = false;
+        }
+
+        if (nearCh) {
+          nearPill.classList.add('show');
+          document.getElementById('nearTitle').textContent = `Chapter ${nearCh.id + 1}: ${nearCh.title}`;
+          document.getElementById('nearSub').textContent = nearCh.date;
+        } else {
+          nearPill.classList.remove('show');
+        }
+      } else if (mode === 'finale' && lastOpenedChapter) {
+        doorOpenAmt = damp(doorOpenAmt, 0, 2.4, dt);
+        // Auto-open the 3D New Year Greeting Card after the romantic hand-kiss!
+        if (!cardAutoOpened && finaleCardTimer > 0) {
+          finaleCardTimer -= dt;
+          if (finaleCardTimer <= 0) {
+            cardAutoOpened = true;
+            greetingCard.classList.remove('opened');
+            cardModal.classList.add('open');
+            setTimeout(() => greetingCard.classList.add('opened'), 1100);
+          }
+        }
+        // CRYSTAL-CLEAR true side-front framing for the tender FOREHEAD KISS finale!
+        guideArrow.visible = false;
+        const ch = lastOpenedChapter;
+        const angToCenter = Math.atan2(-ch.bx, -ch.bz);
+        const sideAng = angToCenter + Math.PI * 0.56; // true side angle — Sravani's hair never blocks the kiss!
+        const camX = ch.bx + Math.sin(sideAng) * 3.35;
+        const camZ = ch.bz + Math.cos(sideAng) * 3.35;
+        camera.position.x = damp(camera.position.x, camX, 2.8, dt);
+        camera.position.y = damp(camera.position.y, 1.62, 2.8, dt);
+        camera.position.z = damp(camera.position.z, camZ, 2.8, dt);
+        camLookTarget.x = damp(camLookTarget.x, ch.bx, 3.0, dt);
+        camLookTarget.y = damp(camLookTarget.y, 1.56, 3.0, dt);
+        camLookTarget.z = damp(camLookTarget.z, ch.bz, 3.0, dt);
+        camera.lookAt(camLookTarget);
+      }
+
+      // Smoothly reveal opened chapter photos!
+      chapters.forEach(ch => {
+        if (ch.opened && ch.reveal < 1) {
+          ch.reveal = Math.min(1, ch.reveal + dt * 0.9);
+          ch.picMat.opacity = 0.16 + ch.reveal * 0.84;
+          ch.veilMat.opacity = 0.68 * (1 - ch.reveal);
+          if (ch.reveal >= 1) {
+            ch.picMat.opacity = 1;
+            ch.picMat.transparent = false;
+            ch.veil.visible = false;
+          }
+        }
+        const pulse = 1 + Math.sin(t * 3 + ch.id) * 0.08;
+        ch.padRing.scale.set(pulse, pulse, 1);
+        ch.padRingMat.opacity = ch.opened ? 0.25 : (0.5 + Math.sin(t * 3 + ch.id) * 0.28);
+      });
+
+      // Avatar Animations
+      if (chapterDanceTimer > 0) chapterDanceTimer -= dt;
+      kneel = damp(kneel, mode === 'finale' ? 1 : 0, 4.2, dt);
+
+      const isDancing = danceMode !== 'none' || chapterDanceTimer > 0;
+      const effDance = danceMode !== 'none' ? danceMode : (chapterDanceTimer > 0 ? 'twirl' : 'none');
+
+      if (mode === 'finale') {
+        handClasp.visible = false;
+        // Sweet, crystal-clear standing FOREHEAD KISS — Sravani on tiptoe, Karthi's shoes flat & neat, human embrace hands!
+        sravani.group.position.x = damp(sravani.group.position.x, -0.34, 4.5, dt);
+        karthik.group.position.x = damp(karthik.group.position.x, 0.34, 4.5, dt);
+        sravani.group.position.y = damp(sravani.group.position.y, 0.14 * kneel, 5, dt);
+        karthik.group.position.y = damp(karthik.group.position.y, 0, 6, dt); // shoes stay flat on marble!
+
+        sravani.group.rotation.y = dampAngle(sravani.group.rotation.y, -Math.PI / 2, 5, dt);
+        karthik.group.rotation.y = dampAngle(karthik.group.rotation.y, Math.PI / 2, 5, dt);
+        sravani.group.rotation.z = damp(sravani.group.rotation.z, 0, 6, dt);
+        karthik.group.rotation.z = damp(karthik.group.rotation.z, 0, 6, dt);
+
+        // Sravani legs neat & straight, hands gently resting near Karthi's shoulders
+        sravani.legL.rotation.x = damp(sravani.legL.rotation.x, 0, 6, dt);
+        sravani.legR.rotation.x = damp(sravani.legR.rotation.x, 0, 6, dt);
+        sravani.group.rotation.x = damp(sravani.group.rotation.x, -0.18 * kneel, 4.5, dt);
+        sravani.head.rotation.x = damp(sravani.head.rotation.x, -0.2 * kneel, 4.5, dt);
+        sravani.head.rotation.y = damp(sravani.head.rotation.y, Math.PI / 2, 5, dt);
+        sravani.armL.rotation.x = damp(sravani.armL.rotation.x, -0.72 * kneel, 4.5, dt);
+        sravani.armR.rotation.x = damp(sravani.armR.rotation.x, -0.72 * kneel, 4.5, dt);
+        sravani.armL.rotation.z = damp(sravani.armL.rotation.z, 0.24, 4.5, dt);
+        sravani.armR.rotation.z = damp(sravani.armR.rotation.z, -0.24, 4.5, dt);
+
+        // Karthi stands neat & steady with flat sneakers, warm natural embrace around Sravani
+        karthik.legL.rotation.x = damp(karthik.legL.rotation.x, 0, 7, dt);
+        karthik.legR.rotation.x = damp(karthik.legR.rotation.x, 0, 7, dt);
+        karthik.legL.rotation.z = damp(karthik.legL.rotation.z, 0, 7, dt);
+        karthik.legR.rotation.z = damp(karthik.legR.rotation.z, 0, 7, dt);
+        karthik.group.rotation.x = damp(karthik.group.rotation.x, 0.04 * kneel, 4.5, dt);
+        karthik.head.rotation.x = damp(karthik.head.rotation.x, 0.14 * kneel, 4.5, dt);
+        karthik.head.rotation.y = damp(karthik.head.rotation.y, Math.PI / 2, 5, dt);
+        karthik.armL.rotation.x = damp(karthik.armL.rotation.x, -0.58 * kneel, 4.5, dt);
+        karthik.armR.rotation.x = damp(karthik.armR.rotation.x, -0.58 * kneel, 4.5, dt);
+        karthik.armL.rotation.z = damp(karthik.armL.rotation.z, -0.18, 4.5, dt);
+        karthik.armR.rotation.z = damp(karthik.armR.rotation.z, 0.18, 4.5, dt);
+      } else if (effDance === 'twirl') {
+        // ONE smooth single-direction princess twirl (never whips forward & backward!)
+        if (sravaniSpinRemain > 0.02) {
+          const step = Math.min(sravaniSpinRemain, dt * 3.5);
+          sravaniSpinRemain -= step;
+          sravani.group.rotation.y = Math.PI * 2 - sravaniSpinRemain;
+          sravani.skirtGroup.rotation.z = damp(sravani.skirtGroup.rotation.z, 0.09, 6, dt);
+          sravani.armL.rotation.z = damp(sravani.armL.rotation.z, -0.7, 6, dt);
+          sravani.armR.rotation.z = damp(sravani.armR.rotation.z, 0.7, 6, dt);
+        } else {
+          sravani.group.rotation.y = 0; // clean stop, never swings backward!
+          sravani.skirtGroup.rotation.z = damp(sravani.skirtGroup.rotation.z, 0, 5, dt);
+          sravani.armL.rotation.z = damp(sravani.armL.rotation.z, 0.08, 5, dt);
+          sravani.armR.rotation.z = damp(sravani.armR.rotation.z, 0.36, 5, dt);
+        }
+        // Karthi stands warmly & naturally (alive breathing + gentle admiring glance, never frozen!)
+        karthik.group.rotation.y = dampAngle(karthik.group.rotation.y, 0, 5, dt);
+        karthik.group.position.y = damp(karthik.group.position.y, Math.sin(t * 2.1) * 0.018, 5, dt);
+        karthik.group.rotation.z = damp(karthik.group.rotation.z, Math.sin(t * 1.9) * 0.028, 4, dt);
+        karthik.head.rotation.y = damp(karthik.head.rotation.y, Math.PI / 2 + 0.16, 4, dt);
+        karthik.armR.rotation.x = damp(karthik.armR.rotation.x, Math.sin(t * 1.8) * 0.07, 4, dt);
+      } else if (effDance === 'sway') {
+        const sw = Math.sin(t * 2.5) * 0.1;
+        sravani.group.rotation.z = sw; karthik.group.rotation.z = sw;
+      } else if (effDance === 'bhangra') {
+        const b = Math.abs(Math.sin(t * 6)) * 0.16;
+        sravani.group.position.y = b; karthik.group.position.y = b;
+        sravani.armL.rotation.z = -1.9; karthik.armR.rotation.z = 1.9;
+      } else if (effDance === 'heart') {
+        sravani.group.rotation.y = -Math.PI / 2; karthik.group.rotation.y = Math.PI / 2;
+        sravani.armR.rotation.z = 2.4; karthik.armL.rotation.z = -2.4;
+      } else if (moving) {
+        handClasp.visible = true;
+        // Lifelike, expressive hand-in-hand walking cycle (phase-shifted so they feel like two real people!)
+        walkPhase += dt * 7.2;
+        const stride = Math.sin(walkPhase);
+        const oppStride = -stride;
+        const sStride = Math.sin(walkPhase - 0.35);
+
+        // Strong alternating leg swings
+        karthik.legL.rotation.x = oppStride * 0.54;
+        karthik.legR.rotation.x = stride * 0.54;
+        sravani.legL.rotation.x = sStride * 0.48;
+        sravani.legR.rotation.x = -sStride * 0.48;
+
+        // Free arms swing naturally opposite to their own legs
+        karthik.armR.rotation.x = oppStride * 0.48;
+        karthik.armR.rotation.z = -0.1;
+        sravani.armL.rotation.x = -sStride * 0.44;
+        sravani.armL.rotation.z = 0.1;
+
+        // Joined hands truly connected & swaying softly together!
+        const handSwayX = Math.sin(walkPhase - 0.15) * 0.16;
+        sravani.armR.rotation.z = 0.36;
+        sravani.armR.rotation.x = handSwayX;
+        karthik.armL.rotation.z = -0.36;
+        karthik.armL.rotation.x = handSwayX;
+        handClasp.position.set(0, 0.87 + Math.abs(Math.sin(walkPhase)) * 0.05, -handSwayX * 0.42);
+
+        // Restore comfortable strolling spacing smoothly
+        sravani.group.position.x = damp(sravani.group.position.x, -0.48, 5, dt);
+        karthik.group.position.x = damp(karthik.group.position.x, 0.48, 5, dt);
+
+        // Independent natural vertical bounce + subtle hip/shoulder sway + forward lean
+        const bobK = Math.abs(Math.sin(walkPhase)) * 0.075;
+        const bobS = Math.abs(Math.sin(walkPhase - 0.35)) * 0.08;
+        karthik.group.position.y = bobK;
+        sravani.group.position.y = bobS;
+
+        karthik.group.rotation.y = damp(karthik.group.rotation.y, stride * 0.06, 8, dt);
+        karthik.group.rotation.z = damp(karthik.group.rotation.z, -0.025 + stride * 0.04, 8, dt);
+        karthik.group.rotation.x = damp(karthik.group.rotation.x, -0.035, 8, dt);
+
+        sravani.group.rotation.y = damp(sravani.group.rotation.y, -sStride * 0.055, 8, dt);
+        sravani.group.rotation.z = damp(sravani.group.rotation.z, 0.03 + sStride * 0.045, 8, dt);
+        sravani.group.rotation.x = damp(sravani.group.rotation.x, -0.03, 8, dt);
+
+        // Occasional sweet glance at each other while walking!
+        const glance = Math.max(0, Math.sin(t * 0.55) - 0.55) * 0.7;
+        sravani.head.rotation.y = damp(sravani.head.rotation.y, Math.PI / 2 - glance * 0.45, 4, dt);
+        karthik.head.rotation.y = damp(karthik.head.rotation.y, Math.PI / 2 + glance * 0.45, 4, dt);
+
+        // Cute princess skirt sway & gentle head bob!
+        sravani.skirtGroup.rotation.z = sStride * 0.085;
+        sravani.skirtGroup.rotation.x = Math.cos(walkPhase - 0.35) * 0.035;
+        sravani.head.rotation.z = sStride * 0.04;
+        karthik.head.rotation.z = oppStride * 0.04;
+      } else {
+        // Gentle idle breathing & hand sway (alive, never frozen!)
+        const breath = Math.sin(t * 2.2) * 0.015;
+        sravani.legL.rotation.x = damp(sravani.legL.rotation.x, 0, 6, dt);
+        sravani.legR.rotation.x = damp(sravani.legR.rotation.x, 0, 6, dt);
+        karthik.legL.rotation.x = damp(karthik.legL.rotation.x, 0, 6, dt);
+        karthik.legR.rotation.x = damp(karthik.legR.rotation.x, 0, 6, dt);
+        sravani.group.rotation.y = damp(sravani.group.rotation.y, 0, 5, dt);
+        karthik.group.rotation.y = damp(karthik.group.rotation.y, 0, 5, dt);
+        sravani.group.rotation.z = damp(sravani.group.rotation.z, 0, 5, dt);
+        karthik.group.rotation.z = damp(karthik.group.rotation.z, 0, 5, dt);
+        sravani.group.rotation.x = damp(sravani.group.rotation.x, 0, 5, dt);
+        karthik.group.rotation.x = damp(karthik.group.rotation.x, 0, 5, dt);
+        sravani.group.position.y = damp(sravani.group.position.y, breath, 6, dt);
+        karthik.group.position.y = damp(karthik.group.position.y, breath, 6, dt);
+        sravani.skirtGroup.rotation.z = damp(sravani.skirtGroup.rotation.z, Math.sin(t * 1.4) * 0.025, 5, dt);
+        sravani.skirtGroup.rotation.x = damp(sravani.skirtGroup.rotation.x, 0, 5, dt);
+        sravani.head.rotation.z = damp(sravani.head.rotation.z, Math.sin(t * 1.6) * 0.025, 4, dt);
+        karthik.head.rotation.z = damp(karthik.head.rotation.z, -Math.sin(t * 1.6) * 0.02, 4, dt);
+        sravani.armR.rotation.z = 0.46; karthik.armL.rotation.z = -0.46;
+        sravani.armR.rotation.x = Math.sin(t * 1.5) * 0.04;
+        karthik.armL.rotation.x = Math.sin(t * 1.5) * 0.04;
+        sravani.armL.rotation.x = damp(sravani.armL.rotation.x, 0, 6, dt);
+        karthik.armR.rotation.x = damp(karthik.armR.rotation.x, 0, 6, dt);
+        sravani.armL.rotation.z = damp(sravani.armL.rotation.z, 0.08, 6, dt);
+        karthik.armR.rotation.z = damp(karthik.armR.rotation.z, -0.08, 6, dt);
+      }
+
+      // Apply smooth door rotation every frame (opens on entry, closes right behind them!)
+      leftDoorPivot.rotation.y = doorOpenAmt * Math.PI * 0.6;
+      rightDoorPivot.rotation.y = -doorOpenAmt * Math.PI * 0.6;
+
+      // Spawn & fade golden sparkle footstep trail while walking
+      const ta = trailGeo.getAttribute('position');
+      if (moving && (mode === 'walk' || mode === 'doorOpen')) {
+        trailTimer += dt;
+        if (trailTimer > 0.09) {
+          trailTimer = 0;
+          const jx = (Math.random() - 0.5) * 0.65;
+          const jz = (Math.random() - 0.5) * 0.35;
+          ta.setXYZ(trailIdx, coupleGroup.position.x + jx, 0.06, coupleGroup.position.z + jz);
+          trailLife[trailIdx] = 1.0;
+          trailIdx = (trailIdx + 1) % trailCount;
+        }
+      }
+      for (let i = 0; i < trailCount; i++) {
+        if (trailLife[i] > 0) {
+          trailLife[i] = Math.max(0, trailLife[i] - dt * 0.55);
+          ta.setY(i, 0.06 + (1 - trailLife[i]) * 0.38);
+        } else {
+          ta.setY(i, -10);
+        }
+      }
+      ta.needsUpdate = true;
+
+      // Soft romantic theater dimming (NO glare beam over the photo — images stay razor-sharp & vibrant!)
+      const spotActive = (mode === 'finale') || (mode === 'walk' && (chapterPauseTimer > 0.05 || chapterDanceTimer > 0.1));
+      focusIntensity = damp(focusIntensity, spotActive ? 1 : 0, 2.8, dt);
+      hemiLight.intensity = damp(hemiLight.intensity, spotActive ? 0.26 : 1.15, 2.6, dt);
+      sun.intensity = damp(sun.intensity, spotActive ? 0.12 : 0.6, 2.6, dt);
+      fill.intensity = damp(fill.intensity, spotActive ? 0.08 : 0.38, 2.6, dt);
+
+      // Keep ALL glare cones completely OFF (no harsh white triangles on walls/photos!)
+      photoFocusBeam.visible = false;
+      coupleFocusBeam.visible = false;
+      coupleHalo.position.set(coupleGroup.position.x, 0.03, coupleGroup.position.z);
+      coupleHaloMat.opacity = 0.16 * focusIntensity;
+
+      // Soft warm accent light gently illuminating Karthi & Sravani's faces in the dimmed gallery
+      focusPointLight.position.set(coupleGroup.position.x, 2.8, coupleGroup.position.z);
+      focusPointLight.intensity = 1.25 * focusIntensity;
+
+      // Hearts burst on dancing or Finale kiss! (cute always-facing ♥ sprites)
+      const showH = mode === 'finale' || isDancing;
+      heartPool.forEach(hp => {
+        if (showH) {
+          const p = (t * 0.42 + hp.phase) % 1;
+          hp.mesh.position.set(
+            coupleGroup.position.x + Math.sin(hp.phase * 9 + t * 0.8) * 1.15,
+            1.45 + p * 2.4,
+            coupleGroup.position.z + Math.cos(hp.phase * 7) * 0.78
+          );
+          hp.mesh.material.opacity = Math.sin(p * Math.PI) * 0.92;
+        } else {
+          hp.mesh.material.opacity = damp(hp.mesh.material.opacity, 0, 5, dt);
+        }
+      });
+
+      updTag(tagS, sravani.group);
+      updTag(tagK, karthik.group);
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Helpful direct preview flags
+    if (window.location.search.includes('view=inside')) {
+      notifWrap.classList.remove('show');
+      doorOpenAmt = 0;
+      leftDoorPivot.rotation.y = 0;
+      rightDoorPivot.rotation.y = 0;
+      enterWalk();
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.fov = window.innerWidth < 680 ? 64 : 52;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  })();
+  </script>
+</body>
+</html>
